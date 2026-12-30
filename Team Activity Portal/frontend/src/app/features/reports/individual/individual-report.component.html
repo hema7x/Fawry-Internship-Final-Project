@@ -1,0 +1,139 @@
+<div class="card p-4 mb-4 no-print">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+            <app-icon [size]="15" class="text-slate-400" name="calendar"/>
+            <select (ngModelChange)="selectedMonth.set($event); onMonthChange()" [ngModel]="selectedMonth()"
+                    aria-label="Report month" class="select !py-2" name="month">
+                @for (m of months; track m.label) {
+                    <option [ngValue]="m">{{ m.label }}</option>
+                }
+            </select>
+        </div>
+
+        @if (showDeveloperPicker() && developers().length > 0) {
+            <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                <app-icon [size]="15" class="text-slate-400" name="users"/>
+                <select
+                        (ngModelChange)="selectedDeveloperId.set($event); onDeveloperChange()"
+                        [ngModel]="selectedDeveloperId()"
+                        aria-label="Report member"
+                        class="select !py-2"
+                        name="developer"
+                >
+                    @for (dev of developers(); track dev.id) {
+                        <option [ngValue]="dev.id">{{ getDeveloperLabel(dev) }}</option>
+                    }
+                </select>
+            </div>
+        }
+
+        <div class="flex items-center gap-2 sm:ml-auto">
+            <button (click)="exportExcel()" class="btn-outline btn-sm" title="Export to Excel (CSV)" type="button">
+                <app-icon [size]="14" name="download"/>
+                Excel
+            </button>
+            <button (click)="exportPdf()" class="btn-outline btn-sm" title="Print / Save as PDF" type="button">
+                <app-icon [size]="14" name="file"/>
+                PDF
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (loading()) {
+    <app-loading-spinner label="Building report…"/>
+} @else if (!selectedDeveloperId()) {
+    <div class="card">
+        <app-empty-state
+                icon="users"
+                message="Members from your squads will appear here."
+                title="No members available"
+        />
+    </div>
+} @else {
+
+    <div class="card p-5 mb-4 flex items-center gap-4">
+        <app-avatar [name]="headerName()" size="xl"/>
+        <div>
+            <h2 class="text-lg font-bold text-slate-900">{{ headerName() }}</h2>
+            <p class="text-sm text-slate-500">{{ headerSubtitle() }}</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <app-stat-card [sub]="selectedMonth().label" [value]="approvedPoints()" icon="award" label="Approved Points"
+                       tone="blue"/>
+        <app-stat-card [value]="approvedHours()" icon="clock" label="Approved Hours" sub="approved only" tone="green"/>
+        <app-stat-card [value]="formatNumber(report()?.pendingCount ?? 0)" icon="clock" label="Pending"
+                       sub="activities" tone="orange"/>
+        <app-stat-card [value]="formatNumber(report()?.rejectedCount ?? 0)" icon="x-circle" label="Rejected"
+                       sub="activities" tone="red"/>
+        <app-stat-card [value]="formatNumber(report()?.draftsCount ?? 0)" icon="file" label="Drafts" sub="not submitted"
+                       tone="slate"/>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+        <div class="card p-5">
+            <h2 class="section-title mb-4">Weekly Trend — Approved</h2>
+            @if (hasTrend()) {
+                <app-line-chart [height]="210" [series]="trend()"/>
+            } @else {
+                <app-empty-state icon="trending-up" size="sm" title="No approved activities this month"/>
+            }
+        </div>
+        <div class="card p-5">
+            <h2 class="section-title mb-4">Points by Activity Type</h2>
+            @if (byType().length > 0) {
+                <app-hbar-list [points]="byType()"/>
+            } @else {
+                <app-empty-state icon="bar-chart" size="sm" title="No approved activities this month"/>
+            }
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+
+        <div class="card p-5">
+            <h2 class="section-title mb-4">All Submissions — Status Breakdown</h2>
+            <div class="space-y-2.5">
+                @for (entry of breakdownEntries(); track entry.status) {
+                    <div class="flex items-center justify-between text-sm">
+                        <app-status-badge [status]="entry.status"/>
+                        <span class="font-bold text-slate-700 tabular-nums">{{ entry.count }}</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card p-5">
+            <h2 class="section-title mb-4">Summary</h2>
+            <dl class="space-y-3 text-sm">
+                <div class="flex justify-between">
+                    <dt class="text-slate-500">Total Activities Submitted</dt>
+                    <dd class="font-bold text-slate-800 tabular-nums">{{ summary().total }}</dd>
+                </div>
+                <div class="flex justify-between">
+                    <dt class="text-slate-500">Approval Rate</dt>
+                    <dd class="font-bold text-slate-800 tabular-nums">
+                        {{ summary().approvalRate === null ? '—' : summary().approvalRate + '%' }}
+                    </dd>
+                </div>
+                <div class="flex justify-between">
+                    <dt class="text-slate-500">Avg Points per Activity</dt>
+                    <dd class="font-bold text-slate-800 tabular-nums">{{ summary().avgPoints ?? '—' }}</dd>
+                </div>
+                <div class="flex justify-between">
+                    <dt class="text-slate-500">Avg Hours per Activity</dt>
+                    <dd class="font-bold text-slate-800 tabular-nums">{{ summary().avgHours === null ? '—' : summary().avgHours + 'h' }}</dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+
+    @if (byScope().length > 0) {
+        <div class="card p-5 mt-4">
+            <h2 class="section-title mb-4">Points by Scope / Feature</h2>
+            <app-hbar-list [points]="byScope()"/>
+        </div>
+    }
+}

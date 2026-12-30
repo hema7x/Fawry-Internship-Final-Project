@@ -1,0 +1,438 @@
+<div class="team-members-page">
+
+    <div class="page-header">
+        <h1>Team Members</h1>
+        <button (click)="openAddModal()" class="btn-add inline-flex items-center gap-1.5">
+            <app-icon [size]="15" name="plus"/>
+            Add Member
+        </button>
+    </div>
+
+    <div class="filters-bar">
+        <div class="relative group flex-1">
+            <app-icon [size]="15"
+                      class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors pointer-events-none"
+                      name="search"/>
+            <input
+                    (ngModelChange)="onSearchChange($event)"
+                    [ngModel]="searchTerm()"
+                    class="w-full pl-10 pr-4 py-2 bg-white hover:border-slate-300 border border-slate-200 rounded-xl text-sm placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all duration-200 ease-in-out"
+                    placeholder="Search by name or email..."
+                    type="text"
+            />
+        </div>
+
+        <select (ngModelChange)="onRoleChange($event)"
+                [ngModel]="selectedRole()"
+                class="px-3 py-2 bg-white hover:border-slate-300 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all duration-200 ease-in-out cursor-pointer">
+            <option value="all">All Roles</option>
+            <option value="TEAM_LEADER">Team Lead</option>
+            <option value="CHAPTER_LEADER">Chapter Lead</option>
+            <option value="DEVELOPER">Developer</option>
+        </select>
+
+        <select (ngModelChange)="onStatusChange($event)"
+                [ngModel]="selectedStatus()"
+                class="px-3 py-2 bg-white hover:border-slate-300 border border-slate-200 rounded-xl text-sm text-slate-600 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all duration-200 ease-in-out cursor-pointer">
+            <option value="all">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+        </select>
+    </div>
+
+    @if (loading()) {
+        <p class="status-text">Loading...</p>
+    } @else if (loadError()) {
+        <p class="status-text error-text">{{ loadError() }}</p>
+    } @else {
+        <table class="members-table">
+            <thead>
+            <tr>
+                <th>Member</th>
+                <th>Role</th>
+                <th>Squads</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+                @for (user of paginatedUsers(); track user.id) {
+                    <tr>
+                        <td>
+                            <div class="member-cell">
+                                <div class="avatar">{{ initials(user.name) }}</div>
+                                <div class="member-info">
+                                    <strong>{{ user.name }}</strong>
+                                    <span>{{ user.email }}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+              <span [class]="'role-' + user.role" class="role-badge">
+                {{ user.role === 'DEVELOPER' ? 'Developer' : (user.role === 'CHAPTER_LEADER' ? 'Chapter Lead' : 'Team Lead') }}
+              </span>
+                        </td>
+                        <td>
+                            <div class="squad-badges">
+                                @if (user.role === 'TEAM_LEADER' || user.role === 'SUPER_ADMIN') {
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 squad-badge squad-badge-team-lead">
+                                        All Squads
+                                    </span>
+                                } @else if (getMemberSquads(user.squadIds).length > 0) {
+                                    @for (squad of getMemberSquads(user.squadIds); track squad.id) {
+                                        <span [class]="getSquadBadgeClass(user, squad)">{{ squad.name }}</span>
+                                    }
+                                } @else {
+                                    <span class="no-squad-warning">No squad — needs assignment</span>
+                                }
+                            </div>
+                        </td>
+                        <td>
+              <span [class.active]="user.state" [class.inactive]="!user.state" class="status-badge">
+                {{ user.state ? 'Active' : 'Inactive' }}
+              </span>
+                        </td>
+                        <td>{{ user.joinedDate }}</td>
+                        <td class="whitespace-nowrap">
+                            <div class="flex items-center gap-1">
+                                <button
+                                        (click)="openEdit(user)"
+                                        [disabled]="isActionDisabled(user)"
+                                        class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                                        title="Edit"
+                                        type="button"
+                                >
+                                    <app-icon [size]="15" name="pencil"/>
+                                </button>
+                                <button
+                                        (click)="openStatusConfirm(user)"
+                                        [disabled]="isActionDisabled(user)"
+                                        [ngClass]="user.state ? 'text-slate-400 hover:text-rose-600 hover:bg-rose-50' : 'text-slate-400 hover:text-emerald-600 hover:bg-emerald-50'"
+                                        [title]="user.state ? 'Deactivate' : 'Reactivate'"
+                                        class="p-1.5 rounded-lg transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                                        type="button"
+                                >
+                                    <app-icon [name]="user.state ? 'user-x' : 'check-circle'" [size]="15"/>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                } @empty {
+                    <tr>
+                        <td class="status-text" colspan="6">No team members found</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (filteredUsers().length > 0) {
+            <div class="pagination-container">
+                <div class="pagination-info">
+                    Showing
+                    <strong>{{ pageStart() }}</strong>
+                    -
+                    <strong>{{ pageEnd() }}</strong>
+                    of
+                    <strong>{{ filteredUsers().length }}</strong>
+                </div>
+
+                <div class="pagination-controls">
+                    <div class="page-size-container">
+                        <span>Rows per page:</span>
+                        <select (ngModelChange)="changePageSize($event)" [ngModel]="pageSize()">
+                            @for (size of pageSizeOptions; track size) {
+                                <option [ngValue]="size">{{ size }}</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="page-buttons">
+                        <button (click)="previousPage()" [disabled]="currentPage() === 1" type="button">‹</button>
+
+                        @for (page of pageNumbers(); track page) {
+                            <button
+                                    (click)="goToPage(page)"
+                                    [class.active-page]="currentPage() === page"
+                                    type="button">
+                                {{ page }}
+                            </button>
+                        }
+
+                        <button (click)="nextPage()" [disabled]="currentPage() === totalPages()" type="button">›
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+
+</div>
+
+@if (editingUserId() !== null) {
+    <div (click)="closeEdit()"
+         class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+        <div (click)="$event.stopPropagation()"
+             class="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-lg overflow-visible">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 rounded-t-2xl">
+                <h2 class="text-lg font-bold text-slate-900">Edit Team Member</h2>
+                <button (click)="closeEdit()"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        type="button">✕
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
+                           for="edit-name">Full Name
+                        <span class="text-rose-500">*</span></label>
+                    <input
+                            (ngModelChange)="editName.set($event)"
+                            [ngModel]="editName()"
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                            id="edit-name"
+                            type="text"
+                    />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
+                           for="edit-email">Email
+                        <span class="text-rose-500">*</span></label>
+                    <input
+                            (ngModelChange)="editEmail.set($event)"
+                            [ngModel]="editEmail()"
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                            id="edit-email"
+                            type="email"
+                    />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
+                           for="edit-role">Role <span
+                            class="text-rose-500">*</span></label>
+                    <select (ngModelChange)="onEditRoleChange($event)"
+                            [ngModel]="editRole()"
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                            id="edit-role">
+                        <option value="DEVELOPER">Developer</option>
+                        <option value="CHAPTER_LEADER">Chapter Lead</option>
+                        @if (authService.isSuperAdmin()) {
+                            <option value="TEAM_LEADER">Team Lead</option>
+                        }
+                    </select>
+                </div>
+
+                @if (editRole() !== 'TEAM_LEADER' && editRole() !== 'SUPER_ADMIN') {
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Squads
+                            <span class="text-rose-500">*</span></label>
+                        <div class="relative w-full">
+                            <button (click)="editSquadDropdownOpen.set(!editSquadDropdownOpen())"
+                                    class="w-full flex items-center justify-between px-3.5 py-2.5 bg-white hover:border-slate-300 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all cursor-pointer text-left"
+                                    type="button">
+                                <span [class.text-slate-400]="editSquadIds().length === 0" class="truncate">
+                                    {{ editSquadIds().length > 0 ? editSquadSummary() : 'Choose squads...' }}
+                                </span>
+                                <span class="text-xs text-slate-400 ml-2">▼</span>
+                            </button>
+                            @if (editSquadDropdownOpen()) {
+                                <div class="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 max-h-56 overflow-y-auto p-2">
+                                    @for (squad of squads(); track squad.id) {
+                                        <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors">
+                                            <input (change)="toggleEditSquad(squad.id)"
+                                                   [checked]="editSquadIds().includes(squad.id)"
+                                                   class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                   type="checkbox"/>
+                                            <span>{{ squad.name }}</span>
+                                        </label>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (editError()) {
+                    <p class="text-xs text-rose-600 mt-2">{{ editError() }}</p>
+                }
+            </div>
+
+            <div class="flex items-center justify-end gap-3 px-6 py-4 bg-slate-50 border-t border-slate-100">
+                <button (click)="closeEdit()"
+                        [disabled]="saving()"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                        type="button">Cancel
+                </button>
+                <button (click)="saveEdit()"
+                        [disabled]="saving()"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer"
+                        type="button">
+                    {{ saving() ? 'Saving...' : 'Save Changes' }}
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (statusTargetUser(); as user) {
+    <div (click)="closeStatusConfirm()"
+         class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+        <div (click)="$event.stopPropagation()"
+             class="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-md overflow-hidden">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                <h2 class="text-lg font-bold text-slate-900">{{ user.state ? 'Deactivate' : 'Reactivate' }} Member</h2>
+                <button (click)="closeStatusConfirm()"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        type="button">✕
+                </button>
+            </div>
+
+            <div class="p-6">
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    Are you sure you want to {{ user.state ? 'deactivate' : 'reactivate' }} <strong
+                        class="text-slate-900">{{ user.name }}</strong>?
+                    @if (user.state) {
+                        They will no longer be able to submit activities.
+                    }
+                </p>
+
+                @if (statusActionError()) {
+                    <p class="text-xs text-rose-600 mt-3">{{ statusActionError() }}</p>
+                }
+            </div>
+
+            <div class="flex items-center justify-end gap-3 px-6 py-4 bg-slate-50 border-t border-slate-100">
+                <button (click)="closeStatusConfirm()"
+                        [disabled]="statusActionLoading()"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                        type="button">Cancel
+                </button>
+                <button
+                        (click)="confirmStatusChange()"
+                        [class.bg-blue-600]="!user.state"
+                        [class.bg-rose-600]="user.state"
+                        [class.hover:bg-blue-700]="!user.state"
+                        [class.hover:bg-rose-700]="user.state"
+                        [disabled]="statusActionLoading()"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold text-white transition-colors cursor-pointer"
+                        type="button"
+                >
+                    {{ statusActionLoading() ? 'Please wait...' : (user.state ? 'Deactivate' : 'Reactivate') }}
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showAddModal()) {
+    <div (click)="closeAddModal()"
+         class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+        <div (click)="$event.stopPropagation()"
+             class="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-lg overflow-visible">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 rounded-t-2xl">
+                <h2 class="text-lg font-bold text-slate-900">Add Team Member</h2>
+                <button (click)="closeAddModal()"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        type="button">✕
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
+                           for="add-name">Full Name
+                        <span class="text-rose-500">*</span></label>
+                    <input
+                            (ngModelChange)="addName.set($event)"
+                            [ngModel]="addName()"
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                            id="add-name"
+                            placeholder="e.g., Alex Turner"
+                            type="text"
+                    />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
+                           for="add-email">Email
+                        <span class="text-rose-500">*</span></label>
+                    <input
+                            (ngModelChange)="addEmail.set($event)"
+                            [ngModel]="addEmail()"
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                            id="add-email"
+                            placeholder="name@company.com"
+                            type="email"
+                    />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
+                           for="add-role">Role <span
+                            class="text-rose-500">*</span></label>
+                    <select (ngModelChange)="onAddRoleChange($event)"
+                            [ngModel]="addRole()"
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                            id="add-role">
+                        <option value="DEVELOPER">Developer</option>
+                        <option value="CHAPTER_LEADER">Chapter Lead</option>
+                        @if (authService.isSuperAdmin()) {
+                            <option value="TEAM_LEADER">Team Lead</option>
+                        }
+                    </select>
+                </div>
+
+                @if (addRole() !== 'TEAM_LEADER' && addRole() !== 'SUPER_ADMIN') {
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Squads
+                            <span class="text-rose-500">*</span></label>
+                        <div class="relative w-full">
+                            <button (click)="addSquadDropdownOpen.set(!addSquadDropdownOpen())"
+                                    class="w-full flex items-center justify-between px-3.5 py-2.5 bg-white hover:border-slate-300 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all cursor-pointer text-left"
+                                    type="button">
+                                <span [class.text-slate-400]="addSquadIds().length === 0" class="truncate">
+                                    {{ addSquadIds().length > 0 ? addSquadSummary() : 'Choose squads...' }}
+                                </span>
+                                <span class="text-xs text-slate-400 ml-2">▼</span>
+                            </button>
+                            @if (addSquadDropdownOpen()) {
+                                <div class="absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 max-h-56 overflow-y-auto p-2">
+                                    @for (squad of squads(); track squad.id) {
+                                        <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors">
+                                            <input (change)="toggleAddSquad(squad.id)"
+                                                   [checked]="addSquadIds().includes(squad.id)"
+                                                   class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                   type="checkbox"/>
+                                            <span>{{ squad.name }}</span>
+                                        </label>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (addError()) {
+                    <p class="text-xs text-rose-600 mt-2">{{ addError() }}</p>
+                }
+            </div>
+
+            <div class="flex items-center justify-end gap-3 px-6 py-4 bg-slate-50 border-t border-slate-100">
+                <button (click)="closeAddModal()"
+                        [disabled]="adding()"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                        type="button">Cancel
+                </button>
+                <button (click)="submitAddMember()"
+                        [disabled]="adding()"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer"
+                        type="button">
+                    {{ adding() ? 'Adding...' : 'Add Member' }}
+                </button>
+            </div>
+        </div>
+    </div>
+}

@@ -1,0 +1,143 @@
+<div class="flex justify-end mb-5">
+    <button (click)="openAdd()" class="btn-primary" type="button">
+        <app-icon [size]="15" name="plus"/>
+        Add Squad
+    </button>
+</div>
+
+@if (loading()) {
+    <app-loading-spinner label="Loading squads…"/>
+} @else if (squads().length === 0) {
+    <div class="card">
+        <app-empty-state
+                icon="layers"
+                message="Create your first squad to start organizing developers."
+                title="No squads yet"
+        />
+    </div>
+} @else {
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        @for (squad of squads(); track squad.id; let i = $index) {
+            <div class="card squad-card p-5 card-hover relative">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3.5">
+            <span [ngClass]="colorAt(i)"
+                  class="flex items-center justify-center w-11 h-11 rounded-xl text-white font-bold text-sm">
+              {{ squad.name.slice(0, 2) }}
+            </span>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">{{ squad.name }}</h2>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button
+                                (click)="openEdit(squad)"
+                                aria-label="Edit squad"
+                                class="icon-btn !w-8 !h-8 hover:!text-primary-600"
+                                title="Edit squad"
+                                type="button"
+                        >
+                            <app-icon [size]="15" name="pencil"/>
+                        </button>
+                        <button
+                                (click)="askRemove(squad)"
+                                aria-label="Remove squad"
+                                class="icon-btn !w-8 !h-8 hover:!text-red-600"
+                                title="Remove squad"
+                                type="button"
+                        >
+                            <app-icon [size]="15" name="trash"/>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-slate-100 space-y-2.5 text-sm">
+                    <div class="flex items-center gap-2.5">
+                        <app-avatar [name]="squad.chapterLeadName" size="sm"/>
+                        <div class="min-w-0">
+                            <p class="text-[11px] text-slate-400 leading-tight">Chapter Lead</p>
+                            <p class="text-sm font-medium text-slate-700 truncate">{{ squad.chapterLeadName }}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between">
+            <span class="text-slate-500 flex items-center gap-2">
+              <app-icon [size]="14" class="text-slate-400" name="users"/>
+              Developers
+            </span>
+                        <span class="font-bold text-slate-800 tabular-nums">{{ squad.developerCount ?? 0 }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+            <span class="text-slate-500 flex items-center gap-2">
+              <app-icon [size]="14" class="text-slate-400" name="activity"/>
+              Total Activities
+            </span>
+                        <span class="font-bold text-slate-800 tabular-nums">{{ squad.totalActivities ?? 0 }}</span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@if (formOpen()) {
+    <app-modal
+            (closed)="formOpen.set(false)"
+            [closeOnBackdrop]="!saving()"
+            [title]="editingSquad() ? 'Edit Squad' : 'Add Squad'"
+            [width]="'max-w-md'"
+    >
+        <form (ngSubmit)="saveForm()" class="space-y-4">
+            <div>
+                <label class="label label-required" for="squad-name">Squad Name</label>
+                <input
+                        [(ngModel)]="formName"
+                        [disabled]="saving()"
+                        class="input"
+                        id="squad-name"
+                        name="name"
+                        placeholder="e.g. Growth"
+                        type="text"
+                />
+            </div>
+
+            <div>
+                <label class="label label-required" for="squad-lead">Chapter Lead</label>
+                <select [(ngModel)]="formLeadId" [disabled]="saving()" class="select" id="squad-lead" name="lead">
+                    <option [ngValue]="null" disabled>Select lead…</option>
+                    @for (leader of leaderOptions(); track leader.id) {
+                        <option [ngValue]="leader.id">{{ leader.name }}</option>
+                    }
+                </select>
+            </div>
+
+            @if (formError()) {
+                <div class="rounded-lg bg-red-50 border border-red-200 px-3.5 py-3 flex items-start gap-2.5">
+                    <app-icon [size]="16" class="text-red-500 mt-0.5 shrink-0" name="alert-circle"/>
+                    <p class="text-sm text-red-700">{{ formError() }}</p>
+                </div>
+            }
+        </form>
+
+        <div class="flex justify-end gap-3" modal-footer>
+            <button (click)="formOpen.set(false)" [disabled]="saving()" class="btn-outline" type="button">Cancel
+            </button>
+            <button (click)="saveForm()" [disabled]="!canSaveForm" class="btn-primary" type="button">
+                @if (saving()) {
+                    <app-icon [size]="14" class="animate-spin" name="refresh"/>
+                }
+                {{ editingSquad() ? 'Save Changes' : 'Add Squad' }}
+            </button>
+        </div>
+    </app-modal>
+}
+
+<app-confirm-dialog
+        (cancelled)="removeTarget.set(null)"
+        (confirmed)="confirmRemove()"
+        [busy]="removing()"
+        [message]="'Are you sure you want to remove the ' + (removeTarget()?.name ?? '') + ' squad?'"
+        [visible]="removeTarget() !== null"
+        confirmLabel="Remove"
+        title="Remove Squad"
+        tone="danger"
+/>

@@ -1,0 +1,33 @@
+<div aria-live="polite" class="fixed top-4 right-4 z-[100] flex flex-col gap-2.5 w-80 max-w-[calc(100vw-2rem)]"
+     role="status">
+    @for (toast of toastService.toasts(); track toast.id) {
+        <div
+                [ngClass]="{
+        'border-emerald-200': toast.type === 'success',
+        'border-red-200': toast.type === 'error',
+        'border-slate-200': toast.type === 'info'
+      }"
+                class="anim-toast flex items-start gap-3 rounded-lg border p-3.5 shadow-lg bg-white"
+        >
+      <span
+              [ngClass]="{
+          'bg-emerald-100 text-emerald-600': toast.type === 'success',
+          'bg-red-100 text-red-600': toast.type === 'error',
+          'bg-slate-100 text-slate-600': toast.type === 'info'
+        }"
+              class="flex items-center justify-center w-6 h-6 rounded-full shrink-0 mt-0.5"
+      >
+        <app-icon [name]="iconFor(toast.type)" [size]="14" [strokeWidth]="2.5"/>
+      </span>
+            <p class="text-sm text-slate-700 leading-snug flex-1 pt-0.5">{{ toast.message }}</p>
+            <button
+                    (click)="toastService.dismiss(toast.id)"
+                    aria-label="Dismiss notification"
+                    class="text-slate-400 hover:text-slate-600 transition-colors shrink-0"
+                    type="button"
+            >
+                <app-icon [size]="14" name="x"/>
+            </button>
+        </div>
+    }
+</div>

@@ -1,0 +1,17 @@
+@if (squads().length === 0 && !isLoading()) {
+    <div class="card p-8 text-center text-sm text-slate-500">
+        You are not leading any squad yet. Ask the team lead to assign you a squad.
+    </div>
+} @else {
+    <app-activity-list-view
+            [activities]="activities()"
+            [allSquadsLabel]="auth.isTeamLeader() ? 'All Squads' : 'All My Squads'"
+            [availableMembers]="availableMembers()"
+            [availableMonths]="availableMonths()"
+            [availableSquads]="squads()"
+            [availableStatuses]="statusOptions"
+            [availableTypes]="availableTypes()"
+            [isLoading]="isLoading()"
+            title="Squad Activities"
+    />
+}

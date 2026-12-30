@@ -1,0 +1,134 @@
+@if (loading()) {
+    <app-loading-spinner label="Loading your dashboard…"/>
+} @else {
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <app-stat-card
+                [sub]="weekRangeLabel"
+                [value]="thisWeekHours"
+                icon="clock"
+                label="This Week — Hours"
+                tone="blue"
+        />
+        <app-stat-card
+                [sub]="monthLabel"
+                [value]="monthlyPoints"
+                icon="award"
+                label="Monthly Approved Pts"
+                tone="green"
+        />
+        <app-stat-card
+                [value]="pendingCount"
+                icon="clock"
+                label="Pending Review"
+                sub="activities"
+                tone="orange"
+        />
+        <app-stat-card
+                [value]="rejectedCount"
+                icon="x-circle"
+                label="Rejected"
+                sub="this month"
+                tone="red"
+        />
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+
+        <div class="card p-5 lg:col-span-2">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="section-title">Weekly Activity Trends</h2>
+                <span class="text-xs text-slate-400">Last 5 weeks</span>
+            </div>
+            <app-bar-chart [height]="220" [series]="weeklySeries()"/>
+        </div>
+
+        <div class="card p-5 flex flex-col">
+            <h2 class="section-title mb-4">Quick Actions</h2>
+            <a class="btn-primary w-full" routerLink="/add-activity">
+                <app-icon [size]="15" name="plus"/>
+                Add New Activity
+            </a>
+            <div class="mt-3 space-y-1.5">
+                <a
+                        class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                        routerLink="/my-activities"
+                >
+                    <app-icon [size]="15" class="text-slate-400" name="eye"/>
+                    View My Activities
+                </a>
+                <a
+                        class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                        routerLink="/my-report"
+                >
+                    <app-icon [size]="15" class="text-slate-400" name="bar-chart"/>
+                    View My Report
+                </a>
+            </div>
+
+            <div class="mt-5 pt-5 border-t border-slate-100">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Status Summary</h3>
+                <div class="space-y-2">
+                    @for (entry of statusEntries(); track entry.status) {
+                        <div class="flex items-center justify-between text-sm">
+              <span class="flex items-center gap-2 text-slate-600">
+                <span class="w-2 h-2 rounded-full {{ entry.dot }}"></span>
+                  {{ entry.label }}
+              </span>
+                            <span
+                                    [ngClass]="{
+                  'text-amber-500': entry.status === 'PENDING_REVIEW',
+                  'text-emerald-600': entry.status === 'APPROVED' || entry.status === 'MODIFIED_APPROVED',
+                  'text-red-500': entry.status === 'REJECTED',
+                  'text-slate-700': entry.status === 'DRAFT'
+                }"
+                                    class="font-bold tabular-nums"
+                            >
+                {{ entry.count }}
+              </span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-4 overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+            <h2 class="section-title">Recent Activities</h2>
+            <a class="text-sm font-medium text-primary-600 hover:text-primary-700 flex items-center gap-1"
+               routerLink="/my-activities">
+                View all
+                <app-icon [size]="13" name="chevron-right"/>
+            </a>
+        </div>
+
+        @if (recentActivities().length === 0) {
+            <app-empty-state
+                    icon="file-text"
+                    message="Log your first activity to see it here."
+                    title="No activities yet"
+            />
+        } @else {
+            <ul class="divide-y divide-slate-100">
+                @for (activity of recentActivities(); track activity.id) {
+                    <li class="flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50/60 transition-colors">
+                        <app-avatar [name]="activity.developerName" size="sm"/>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-semibold text-slate-800 truncate">{{ activity.activityTypeName }}</p>
+                            <p class="text-xs text-slate-400 truncate">{{ activity.scope }}
+                                · {{ activity.squadName }}</p>
+                        </div>
+                        <app-status-badge [status]="activity.status"/>
+                        <span class="text-sm font-bold text-primary-600 tabular-nums w-16 text-right shrink-0">
+              {{ formatNumber(activity.points) }} pts
+            </span>
+                        <span class="hidden sm:block text-xs text-slate-400 w-24 text-right shrink-0">
+              {{ formatDate(activity.date) }}
+            </span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+}

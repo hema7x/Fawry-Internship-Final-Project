@@ -1,0 +1,218 @@
+<div class="card p-4 mb-4 no-print">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+            <app-icon [size]="15" class="text-slate-400" name="calendar"/>
+            <select (ngModelChange)="selectedMonth.set($event); onMonthChange()" [ngModel]="selectedMonth()"
+                    aria-label="Report month" class="select !py-2" name="month">
+                @for (m of months; track m.label) {
+                    <option [ngValue]="m">{{ m.label }}</option>
+                }
+            </select>
+        </div>
+
+        <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+            <app-icon [size]="15" class="text-slate-400" name="layers"/>
+            <select (ngModelChange)="selectedSquadId.set($event); onSquadChange()" [ngModel]="selectedSquadId()"
+                    aria-label="Squad" class="select !py-2" name="squad">
+                @for (squad of squads(); track squad.id) {
+                    <option [ngValue]="squad.id">{{ squad.name }}</option>
+                }
+            </select>
+        </div>
+
+        <div class="flex items-center gap-2 sm:ml-auto">
+            <button (click)="exportExcel()" class="btn-outline btn-sm" type="button">
+                <app-icon [size]="14" name="download"/>
+                Excel
+            </button>
+            <button (click)="exportPdf()" class="btn-outline btn-sm" type="button">
+                <app-icon [size]="14" name="file"/>
+                PDF
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (loading()) {
+    <app-loading-spinner label="Building report…"/>
+} @else if (!selectedSquadId()) {
+    <div class="card">
+        <app-empty-state icon="layers" message="Squads you lead will appear here." title="No squads available"/>
+    </div>
+} @else {
+
+    <div class="flex items-center gap-2 mb-4 no-print">
+        <button (click)="setTab('overview')" [ngClass]="activeTab() === 'overview' ? 'btn-primary' : 'btn-outline'"
+                class="btn-sm"
+                type="button">
+            Overview
+        </button>
+        <button (click)="setTab('developers')" [ngClass]="activeTab() === 'developers' ? 'btn-primary' : 'btn-outline'"
+                class="btn-sm"
+                type="button">
+            By Developer
+        </button>
+        <button (click)="setTab('table')" [ngClass]="activeTab() === 'table' ? 'btn-primary' : 'btn-outline'"
+                class="btn-sm"
+                type="button">
+            Detail Table
+        </button>
+    </div>
+
+    @switch (activeTab()) {
+
+        @case ('overview') {
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <app-stat-card [sub]="selectedMonth().label" [value]="formatNumber(report()?.approvedPoints ?? 0)"
+                               icon="award" label="Approved Points" tone="blue"/>
+                <app-stat-card [value]="formatNumber(report()?.approvedHours ?? 0) + 'h'" icon="clock"
+                               label="Approved Hours" sub="approved only" tone="green"/>
+                <app-stat-card [value]="formatNumber(report()?.pendingCount ?? 0)" icon="clock"
+                               label="Pending Review" sub="activities" tone="orange"/>
+                <app-stat-card [value]="formatNumber(report()?.rejectedCount ?? 0)" icon="x-circle" label="Rejected"
+                               sub="activities" tone="red"/>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+                <div class="card p-5">
+                    <h2 class="section-title mb-4">Weekly Points Trend</h2>
+                    @if (hasTrend()) {
+                        <app-line-chart [height]="210" [series]="trend()"/>
+                    } @else {
+                        <app-empty-state icon="trending-up" size="sm" title="No approved activities this month"/>
+                    }
+                </div>
+                <div class="card p-5">
+                    <h2 class="section-title mb-4">Points by Activity Type</h2>
+                    @if (byType().length > 0) {
+                        <app-hbar-list [points]="byType()"/>
+                    } @else {
+                        <app-empty-state icon="bar-chart" size="sm" title="No approved activities this month"/>
+                    }
+                </div>
+            </div>
+
+            <div class="card p-5 mt-4 flex items-center gap-4">
+        <span class="flex items-center justify-center w-12 h-12 rounded-xl bg-primary-600 text-white font-bold">
+          {{ reportTitle().slice(0, 2) }}
+        </span>
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">{{ reportTitle() }}
+                        — {{ selectedMonth().label }}</h2>
+                    <p class="text-sm text-slate-500">
+                        {{ formatNumber(report()?.approvedPoints ?? 0) }} pts
+                        · {{ formatNumber(report()?.approvedHours ?? 0) }}h approved
+                    </p>
+                </div>
+            </div>
+        }
+        @case ('developers') {
+            <div class="card p-5">
+                <h2 class="section-title mb-5">Points by Developer — {{ selectedMonth().label }}</h2>
+                @if (byDeveloper().length === 0) {
+                    <app-empty-state icon="users" title="No approved activities this month"/>
+                } @else {
+                    <app-bar-chart [height]="230" [series]="developerSeries()"/>
+                    <div class="mt-6 pt-5 border-t border-slate-100">
+                        <app-hbar-list [points]="byDeveloper()"/>
+                    </div>
+                }
+            </div>
+        }
+        @case ('table') {
+            <div class="card overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <h2 class="section-title">{{ reportTitle() }} — {{ selectedMonth().label }}</h2>
+                    <span class="text-sm text-slate-400">{{ totalItemsCount }} activities</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="tbl min-w-[780px]">
+                        <thead>
+                        <tr>
+                            <th>Developer</th>
+                            <th>Activity</th>
+                            <th>Scope</th>
+                            <th>Date</th>
+                            <th>Duration</th>
+                            <th>Points</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr *ngFor="let a of visibleActivities" class="hover:bg-slate-50/80 transition-colors">
+                            <td>
+                                <div class="flex items-center gap-2.5">
+                                    <app-avatar [name]="a.developerName" size="sm"/>
+                                    <span class="text-sm text-slate-700 whitespace-nowrap">{{ a.developerName }}</span>
+                                </div>
+                            </td>
+                            <td class="text-slate-700">{{ a.activityTypeName }}</td>
+                            <td class="text-slate-600">{{ a.scope }}</td>
+                            <td class="whitespace-nowrap text-slate-600">{{ formatDate(a.date) }}</td>
+                            <td class="text-slate-600">{{ a.duration }}h</td>
+                            <td class="font-bold text-primary-600">{{ formatNumber(a.points) }}</td>
+                            <td>
+                                <app-status-badge [status]="a.status"/>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                @if (totalItemsCount === 0) {
+                    <app-empty-state icon="file-text" title="No activities this month"/>
+                }
+                @if (totalItemsCount > 0) {
+                    <div class="px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200 bg-slate-50/50">
+                        <div class="text-sm text-slate-500">
+                            Showing <span
+                                class="font-semibold text-slate-700">{{ totalItemsCount > 0 ? (currentPage - 1) * pageSize + 1 : 0 }}</span>
+                            to <span
+                                class="font-semibold text-slate-700">{{ Math.min(currentPage * pageSize, totalItemsCount) }}</span>
+                            of <span class="font-semibold text-slate-700">{{ totalItemsCount }}</span> activities
+                        </div>
+
+                        <div class="flex items-center gap-4">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs text-slate-500">Rows per page:</span>
+                                <select
+                                        (change)="changePageSize($any($event.target).value)"
+                                        [value]="pageSize"
+                                        class="text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none">
+                                    <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
+                                </select>
+                            </div>
+
+                            <div class="flex items-center gap-1">
+                                <button
+                                        (click)="goToPage(currentPage - 1)"
+                                        [disabled]="currentPage === 1"
+                                        class="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed"
+                                        type="button">
+                                    &lt;
+                                </button>
+
+                                <button
+                                        (click)="goToPage(p)"
+                                        *ngFor="let p of pageNumbers"
+                                        [class]="currentPage === p
+                                            ? 'w-8 h-8 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm shadow-blue-500/20'
+                                            : 'w-8 h-8 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100'"
+                                        type="button">
+                                    {{ p }}
+                                </button>
+
+                                <button
+                                        (click)="goToPage(currentPage + 1)"
+                                        [disabled]="currentPage === totalPagesCount"
+                                        class="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed"
+                                        type="button">
+                                    &gt;
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+}

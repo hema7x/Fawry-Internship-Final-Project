@@ -1,0 +1,78 @@
+:host {
+    display: block;
+    padding-left: 22px;
+}
+
+.bar-rect {
+    transition: opacity 0.18s ease, filter 0.18s ease;
+    opacity: 0.92;
+}
+
+.bar-rect-active {
+    opacity: 1;
+    filter: brightness(1.08);
+}
+
+.bar-rect-dim {
+    opacity: 0.4;
+}
+
+.chart-tooltip {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    margin-top: -8px;
+    z-index: 20;
+    min-width: 120px;
+    background: rgba(15, 23, 42, 0.96);
+    color: #fff;
+    border-radius: 8px;
+    padding: 8px 10px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+    pointer-events: none;
+    animation: chartTipIn 0.14s ease-out both;
+    white-space: nowrap;
+}
+
+.chart-tooltip-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 4px;
+}
+
+.chart-tooltip-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.chart-tooltip-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.chart-tooltip-name {
+    color: #e2e8f0;
+}
+
+.chart-tooltip-value {
+    margin-left: auto;
+    font-weight: 700;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+}
+
+@keyframes chartTipIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -92%);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -100%);
+    }
+}

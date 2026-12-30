@@ -1,0 +1,41 @@
+<div class="h-screen w-screen flex overflow-hidden bg-slate-50 relative transition-all duration-300">
+    <!-- Left edge hover detector strip when unpinned on desktop -->
+    @if (!isPinned()) {
+        <div
+                (mouseenter)="onTriggerHover(true)"
+                (mouseleave)="onTriggerHover(false)"
+                aria-hidden="true"
+                class="hidden lg:block fixed left-0 top-0 bottom-0 w-3.5 z-40 cursor-pointer pointer-events-auto"
+        ></div>
+    }
+
+    <!-- The Sidebar Drawer -->
+    <app-sidebar
+            (closed)="closeSidebar()"
+            (hoverChanged)="onTriggerHover($event)"
+            (pinToggled)="togglePin()"
+            [hovered]="isHovered()"
+            [open]="isSidebarOpen()"
+            [pinned]="isPinned()"
+    />
+
+    <!-- Main Viewport (Header + Scrollable Main Content) -->
+    <div
+            [class.lg:pl-64]="isPinned()"
+            [class.pl-0]="!isPinned()"
+            class="flex-1 min-w-0 flex flex-col h-full overflow-hidden w-full transition-all duration-300 ease-in-out"
+    >
+        <app-header
+                (hoverSidebar)="onTriggerHover($event)"
+                (toggleSidebar)="togglePin()"
+                [isHovered]="isHovered()"
+                [isPinned]="isPinned()"
+                [sidebarOpen]="isSidebarOpen()"
+                class="shrink-0 z-20"
+        />
+
+        <main class="flex-1 overflow-y-auto overflow-x-hidden w-full px-4 sm:px-6 lg:px-8 py-6 max-w-[1600px] mx-auto">
+            <router-outlet/>
+        </main>
+    </div>
+</div>

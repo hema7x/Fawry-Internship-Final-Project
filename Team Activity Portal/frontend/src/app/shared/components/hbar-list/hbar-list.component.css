@@ -1,0 +1,79 @@
+.hbar-row {
+    transition: opacity 0.18s ease;
+}
+
+.hbar-row-dim {
+    opacity: 0.45;
+}
+
+.hbar-row-active {
+    opacity: 1;
+}
+
+.hbar-track {
+    position: relative;
+    height: 8px;
+    border-radius: 9999px;
+    background: #f1f5f9;
+    overflow: visible;
+}
+
+.hbar-fill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 0.5s ease, filter 0.18s ease, transform 0.18s ease;
+    transform-origin: left center;
+}
+
+.hbar-row-active .hbar-fill {
+    filter: brightness(1.08);
+    transform: scaleY(1.18);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6), 0 2px 6px rgba(15, 23, 42, 0.18);
+}
+
+.hbar-tooltip {
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    transform: translate(-50%, -6px);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 110px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+    pointer-events: none;
+    animation: hbarTipIn 0.14s ease-out both;
+    white-space: nowrap;
+}
+
+.hbar-tooltip-label {
+    font-size: 11px;
+    font-weight: 600;
+    opacity: 0.92;
+}
+
+.hbar-tooltip-value {
+    font-size: 14px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.hbar-tooltip-pct {
+    font-size: 10px;
+    opacity: 0.85;
+}
+
+@keyframes hbarTipIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -6px);
+    }
+}

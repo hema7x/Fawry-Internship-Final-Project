@@ -1,0 +1,40 @@
+@if (points.length === 0) {
+    <div class="text-sm text-slate-400 py-8 text-center">{{ emptyMessage }}</div>
+} @else {
+    <div class="space-y-3.5">
+        @for (point of points; track point.label; let i = $index) {
+            <div
+                    (mouseenter)="onEnter(point.label)"
+                    (mouseleave)="onLeave()"
+                    [class.hbar-row-active]="hovered() === point.label"
+                    [class.hbar-row-dim]="hovered() !== null && hovered() !== point.label"
+                    class="hbar-row"
+            >
+                <div class="flex items-center justify-between mb-1.5">
+          <span class="flex items-center gap-2 text-sm text-slate-600 min-w-0">
+            <span [style.background]="colorAt(i)" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+            <span class="truncate">{{ point.label }}</span>
+          </span>
+                    <span class="text-sm font-bold text-slate-900 tabular-nums shrink-0 ml-2">
+            {{ point.value }}{{ suffix }}
+          </span>
+                </div>
+                <div class="hbar-track">
+                    <div
+                            [style.background]="colorAt(i)"
+                            [style.width.%]="widthOf(point.value)"
+                            class="hbar-fill"
+                    ></div>
+
+                    @if (hovered() === point.label) {
+                        <div [style.background]="colorAt(i)" class="hbar-tooltip">
+                            <span class="hbar-tooltip-label">{{ point.label }}</span>
+                            <span class="hbar-tooltip-value">{{ point.value }}{{ suffix }}</span>
+                            <span class="hbar-tooltip-pct">{{ percentOf(point.value) }}% of total</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

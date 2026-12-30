@@ -1,0 +1,113 @@
+<header class="h-16 bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30 transition-colors no-print">
+    <div class="flex items-center gap-3 h-full px-4">
+
+        <button
+                (click)="toggleSidebar.emit()"
+                (mouseenter)="hoverSidebar.emit(true)"
+                (mouseleave)="hoverSidebar.emit(false)"
+                [attr.title]="isPinned ? 'Collapse sidebar (Ctrl+B)' : 'Expand sidebar (Ctrl+B)'"
+                aria-label="Toggle sidebar"
+                class="p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors flex items-center justify-center cursor-pointer shrink-0"
+                type="button"
+        >
+            <app-icon [size]="20" name="menu"/>
+        </button>
+
+        <h1 class="page-title !text-lg truncate">{{ title() }}</h1>
+
+        <div class="ml-auto flex items-center gap-1.5 sm:gap-3">
+
+            <div class="relative">
+                <button
+                        (click)="toggleNotifications()"
+                        [attr.aria-expanded]="notificationsOpen()"
+                        aria-label="Notifications"
+                        class="p-2 rounded-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors flex items-center justify-center cursor-pointer relative"
+                        type="button"
+                >
+                    <app-icon [size]="20" name="bell"/>
+                    @if (unreadCount() > 0) {
+                        <span class="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full ring-2 ring-white"></span>
+                    }
+                </button>
+
+                @if (notificationsOpen()) {
+                    <div
+                            class="absolute right-0 mt-2 w-80 bg-white/95 backdrop-blur-md border border-slate-200/70 shadow-xl rounded-xl py-1.5 anim-modal z-50"
+                    >
+                        <div class="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
+                            <p class="text-sm font-semibold text-slate-800">Notifications</p>
+                            @if (notifications().length > 0) {
+                                <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">
+                                    {{ notifications().length }}
+                                </span>
+                            }
+                        </div>
+
+                        <div class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                            @for (notif of notifications(); track notif.id || $index) {
+                                <div class="px-4 py-3 hover:bg-slate-50/80 transition-colors">
+                                    <p class="text-xs text-slate-700 leading-snug">{{ notif.message }}</p>
+                                    <span class="text-[10px] text-slate-400 mt-1 block">{{ notif.createdAt }}</span>
+                                </div>
+                            } @empty {
+                                <div class="px-4 py-6 text-center text-xs text-slate-400">
+                                    No new notifications
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="relative">
+                <button
+                        (click)="toggleMenu()"
+                        [attr.aria-expanded]="menuOpen()"
+                        aria-haspopup="menu"
+                        class="flex items-center gap-2.5 rounded-full pl-1 pr-2 py-1 hover:bg-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+                        type="button"
+                >
+                    <app-avatar [name]="auth.currentUser()?.name" size="md"/>
+                    <span class="hidden md:block text-left">
+            <span class="block text-sm font-semibold text-slate-800 leading-tight">{{ auth.currentUser()?.name }}</span>
+            <span class="block text-[11px] text-slate-400 leading-tight">{{ auth.currentUser()?.email }}</span>
+          </span>
+                    <app-icon [size]="14" class="text-slate-400 hidden md:block" name="chevron-down"/>
+                </button>
+
+                @if (menuOpen()) {
+                    <div
+                            class="absolute right-0 mt-2 w-60 bg-white/95 backdrop-blur-md border border-slate-200/70 shadow-xl rounded-xl py-1.5 anim-modal z-50"
+                            role="menu"
+                    >
+                        <div class="px-4 py-3 border-b border-slate-100">
+                            <p class="text-sm font-semibold text-slate-800 truncate">{{ auth.currentUser()?.name }}</p>
+                            <p class="text-xs text-slate-400 truncate mt-0.5">{{ auth.currentUser()?.email }}</p>
+                        </div>
+                        <button
+                                (click)="openChangePassword()"
+                                class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                                role="menuitem"
+                                type="button"
+                        >
+                            <app-icon [size]="15" name="key"/>
+                            Change Password
+                        </button>
+                        <button
+                                (click)="logout()"
+                                class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                role="menuitem"
+                                type="button"
+                        >
+                            <app-icon [size]="15" name="log-out"/>
+                            Log Out
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</header>
+
+<app-change-password-dialog (closed)="changePasswordOpen.set(false)" [visible]="changePasswordOpen()"/>

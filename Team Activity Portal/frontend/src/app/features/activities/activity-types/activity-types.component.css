@@ -1,0 +1,163 @@
+* {
+    box-sizing: border-box;
+}
+
+.activity-types-page {
+    padding: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.page-header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0;
+}
+
+.subtitle {
+    font-size: 13px;
+    color: #6b7280;
+    margin: 4px 0 0 0;
+}
+
+.btn-add {
+    padding: 10px 18px;
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-add:hover {
+    background: #1d4ed8;
+}
+
+.info-banner {
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    color: #1e40af;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.status-text {
+    text-align: center;
+    color: #6b7280;
+    padding: 40px;
+}
+
+.types-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    margin-bottom: 24px;
+}
+
+.types-table thead {
+    background: #f9fafb;
+}
+
+.types-table th {
+    text-align: left;
+    padding: 12px 16px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #6b7280;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.types-table td {
+    padding: 14px 16px;
+    border-top: 1px solid #f3f4f6;
+    font-size: 14px;
+}
+
+.type-name {
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.category-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.cat-ENGINEERING {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.cat-QUALITY {
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+.cat-ARCHITECTURE {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+.cat-DEVOPS {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.cat-LEADERSHIP {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.weight-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.weight-bar-track {
+    width: 120px;
+    height: 6px;
+    background: #e5e7eb;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.weight-bar-fill {
+    height: 100%;
+    background: #2563eb;
+    border-radius: 4px;
+}
+
+.weight-value {
+    font-weight: 600;
+    color: #2563eb;
+    font-size: 13px;
+    min-width: 28px;
+}
+
+.usage-cell {
+    color: #6b7280;
+}
+
+
+

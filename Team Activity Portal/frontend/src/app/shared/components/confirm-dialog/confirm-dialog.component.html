@@ -1,0 +1,38 @@
+@if (visible) {
+    <app-modal (closed)="cancelled.emit()" [closeOnBackdrop]="!busy" [title]="title" [width]="'max-w-md'">
+        <div class="flex items-start gap-3 py-1">
+            <div
+                    [ngClass]="{
+          'bg-red-100 text-red-600': tone === 'danger',
+          'bg-emerald-100 text-emerald-600': tone === 'success',
+          'bg-primary-100 text-primary-600': tone === 'primary'
+        }"
+                    class="flex items-center justify-center w-10 h-10 rounded-full shrink-0"
+            >
+                <app-icon [name]="tone === 'success' ? 'check-circle' : 'alert-circle'" [size]="20"/>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed pt-2">{{ message }}</p>
+        </div>
+
+        <div class="flex justify-end gap-3" modal-footer>
+            <button (click)="cancelled.emit()" [disabled]="busy" class="btn-outline" type="button">
+                {{ cancelLabel }}
+            </button>
+            <button
+                    (click)="onConfirm()"
+                    [disabled]="busy"
+                    [ngClass]="{
+          'btn-danger': tone === 'danger',
+          'btn-success': tone === 'success',
+          'btn-primary': tone === 'primary'
+        }"
+                    type="button"
+            >
+                @if (busy) {
+                    <app-icon [size]="14" class="animate-spin" name="refresh"/>
+                }
+                {{ confirmLabel }}
+            </button>
+        </div>
+    </app-modal>
+}

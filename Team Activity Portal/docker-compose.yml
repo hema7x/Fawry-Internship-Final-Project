@@ -1,0 +1,48 @@
+name: team-activity-portal
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: team_activity_portal_db
+      MYSQL_USER: portal
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env first}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Copy .env.example to .env first}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      # TCP, because the image's temporary setup server only listens on a socket
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uportal -p$$MYSQL_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/team_activity_portal_db?allowPublicKeyRetrieval=true
+      YOUR_DB_USERNAME: portal
+      YOUR_DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:-}
+      APP_SEED_DATABASE: ${SEED_DATABASE:-false}
+    volumes:
+      - backend-data:/app/data
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  backend-data:

@@ -1,0 +1,466 @@
+<div>
+    <!-- Subtitle (if provided) -->
+    <div *ngIf="subtitle" class="text-xs text-gray-400 mb-1">{{ subtitle }}</div>
+
+    <!-- Title & Top Action Row -->
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ title }}</h1>
+            <p class="text-xs text-gray-500 mt-0.5">
+                {{ filteredActivities().length }} of {{ _activities().length }} activities
+            </p>
+        </div>
+
+        <a
+                *ngIf="showAddButton"
+                [routerLink]="addButtonRoute"
+                class="flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors cursor-pointer self-start sm:self-auto"
+        >
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                 xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+            </svg>
+            {{ addButtonText }}
+        </a>
+    </div>
+
+    <!-- Top Row (Search & Action Bar) -->
+    <div class="flex items-center justify-between gap-4 mb-6">
+        <div class="relative group flex-1">
+            <app-icon [size]="15"
+                      class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors pointer-events-none"
+                      name="search"/>
+            <input
+                    (input)="onSearch($event)"
+                    [value]="searchQuery()"
+                    class="w-full pl-10 pr-4 py-2 bg-white border border-slate-300 rounded-xl text-xs placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all duration-200 ease-in-out text-slate-700 shadow-sm"
+                    placeholder="Search by developer, scope, type, squad..."
+                    type="text"
+            >
+        </div>
+
+        <button
+                (click)="toggleFilters()"
+                [class.bg-blue-50]="hasActiveFilters()"
+                [class.border-blue-300]="hasActiveFilters()"
+                [class.text-blue-600]="hasActiveFilters()"
+                class="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-50 shadow-sm whitespace-nowrap cursor-pointer transition-colors"
+                type="button"
+        >
+            <svg [class.text-blue-600]="hasActiveFilters()" [class.text-gray-500]="!hasActiveFilters()"
+                 class="h-3.5 w-3.5"
+                 fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
+                      stroke-linecap="round" stroke-linejoin="round"
+                      stroke-width="2"/>
+            </svg>
+
+            Filters
+            @if (hasActiveFilters()) {
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+            }
+        </button>
+    </div>
+
+    <!-- Collapsible Filter Panel -->
+    @if (showFilters()) {
+        <div
+                [ngClass]="showMemberFilter ? 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5' : 'grid-cols-1 sm:grid-cols-2 md:grid-cols-4'"
+                class="grid gap-3 mb-6 p-4 bg-white border border-slate-200 rounded-2xl shadow-sm transition-all"
+        >
+            <!-- 1. Status -->
+            <select
+                    (ngModelChange)="selectedStatus.set($event); currentPage.set(1)"
+                    [ngModel]="selectedStatus()"
+                    class="p-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 outline-none cursor-pointer"
+            >
+                <option value="">All Statuses</option>
+                <option *ngFor="let s of _availableStatuses()" [value]="s">
+                    {{ formatStatus(s) }}
+                </option>
+            </select>
+
+            <!-- 2. Squad -->
+            <select
+                    (ngModelChange)="onSquadFilterChange($event)"
+                    [ngModel]="selectedSquadId()"
+                    class="p-2 glass-input rounded-lg text-xs text-slate-700 outline-none cursor-pointer"
+            >
+                <option value="all">{{ allSquadsLabel }}</option>
+                <option *ngFor="let squad of normalizedSquads()" [value]="squad.value">
+                    {{ squad.label }}
+                </option>
+            </select>
+
+            <!-- 3. Activity Type -->
+            <select
+                    (ngModelChange)="selectedTypeId.set($event); currentPage.set(1)"
+                    [ngModel]="selectedTypeId()"
+                    class="p-2 glass-input rounded-lg text-xs text-slate-700 outline-none cursor-pointer"
+            >
+                <option value="all">All Types</option>
+                <option *ngFor="let t of _availableTypes()" [value]="t">
+                    {{ t }}
+                </option>
+            </select>
+
+            <!-- 4. Date / Month -->
+            <select
+                    (ngModelChange)="selectedMonth.set($event); currentPage.set(1)"
+                    [ngModel]="selectedMonth()"
+                    class="p-2 glass-input rounded-lg text-xs text-slate-700 outline-none cursor-pointer"
+            >
+                <option value="all">All Months</option>
+                <option *ngFor="let m of _availableMonths()" [value]="m">
+                    {{ m }}
+                </option>
+            </select>
+
+            <!-- 5. Member (Optional) -->
+            @if (showMemberFilter) {
+                <select
+                        (ngModelChange)="selectedMemberId.set($event); currentPage.set(1)"
+                        [ngModel]="selectedMemberId()"
+                        class="p-2 glass-input rounded-lg text-xs text-slate-700 outline-none cursor-pointer"
+                >
+                    <option value="all">All Members</option>
+                    <option *ngFor="let member of normalizedMembers()" [value]="member.value">
+                        {{ member.label }}
+                    </option>
+                </select>
+            }
+
+            @if (hasActiveFilters()) {
+                <div
+                        [ngClass]="showMemberFilter ? 'col-span-1 sm:col-span-2 md:col-span-3 lg:col-span-5' : 'col-span-1 sm:col-span-2 md:col-span-4'"
+                        class="flex items-center justify-between pt-2 border-t border-gray-200/60 mt-1"
+                >
+                    <p class="text-xs text-slate-500">
+                        <span class="tabular-nums font-medium text-slate-700">{{ filteredActivities().length }}</span>
+                        of
+                        <span class="tabular-nums font-medium text-slate-700">{{ _activities().length }}</span> shown
+                    </p>
+
+                    <button
+                            (click)="clearAllFilters()"
+                            class="text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                            type="button"
+                    >
+                        Clear filters
+                    </button>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- Loading State -->
+    <div *ngIf="_isLoading()"
+         class="bg-white p-12 text-center text-gray-500 rounded-xl border border-gray-200 shadow-sm mb-6">
+        Loading activities…
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="errorMessage && !_isLoading()"
+         class="bg-red-50 p-4 text-center text-red-600 rounded-xl border border-red-100 mb-6 text-sm">
+        {{ errorMessage }}
+    </div>
+
+    <!-- Empty State -->
+    <div
+            *ngIf="!_isLoading() && !errorMessage && filteredActivities().length === 0"
+            class="card bg-white p-12 text-center rounded-xl border border-gray-200 shadow-sm flex flex-col items-center justify-center mb-6"
+    >
+        <div class="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      stroke-linecap="round" stroke-linejoin="round"
+                      stroke-width="1.5"/>
+            </svg>
+        </div>
+        <p class="font-medium text-gray-800 text-sm">{{ emptyTitle }}</p>
+        <p class="text-xs text-gray-500 mt-1 max-w-xs">{{ emptyDescription }}</p>
+        <button
+                (click)="clearAllFilters()"
+                *ngIf="hasActiveFilters()"
+                class="mt-4 px-3.5 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-medium text-blue-600 hover:bg-gray-50 shadow-sm transition-colors cursor-pointer"
+                type="button"
+        >
+            Reset Filters
+        </button>
+    </div>
+
+    <!-- Data Table Card -->
+    <div
+            *ngIf="!_isLoading() && !errorMessage && filteredActivities().length > 0"
+            class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-all"
+    >
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse table-auto">
+                <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    <!-- Date Column with Sort -->
+                    <th
+                            (click)="sortByDate()"
+                            class="py-3 px-4 w-28 whitespace-nowrap cursor-pointer select-none hover:text-gray-700 transition-colors group"
+                            title="Sort by date"
+                    >
+                        <div class="inline-flex items-center gap-1.5">
+                            <span>Date</span>
+                            <span class="inline-flex items-center text-blue-600 transition-colors">
+                                <svg *ngIf="dateSortDirection() === 'asc'" class="w-3.5 h-3.5" fill="none"
+                                     stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                     stroke-width="2"
+                                     viewBox="0 0 24 24">
+                                    <path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>
+                                </svg>
+                                <svg *ngIf="dateSortDirection() === 'desc'" class="w-3.5 h-3.5" fill="none"
+                                     stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                     stroke-width="2"
+                                     viewBox="0 0 24 24">
+                                    <path d="m19 12-7 7-7-7"/><path d="M12 5v14"/>
+                                </svg>
+                            </span>
+                        </div>
+                    </th>
+
+                    <!-- Developer Column (Optional) -->
+                    <th *ngIf="showDeveloperColumn" class="py-3 px-4 whitespace-nowrap">Developer</th>
+
+                    <!-- Type Column -->
+                    <th class="py-3 px-4 whitespace-nowrap">Type</th>
+
+                    <!-- Squad Column -->
+                    <th class="py-3 px-4 whitespace-nowrap">Squad</th>
+
+                    <!-- Scope Column -->
+                    <th class="py-3 px-4">Scope</th>
+
+                    <!-- User Story Column -->
+                    <th class="py-3 px-4 whitespace-nowrap">User Story</th>
+
+                    <!-- Duration Column -->
+                    <th class="py-3 px-4 w-16 text-right whitespace-nowrap">
+                        <span class="inline-flex items-center justify-end gap-1">
+                            <app-icon [size]="13" class="text-slate-400" name="clock"/>
+                            Hrs
+                        </span>
+                    </th>
+
+                    <!-- Points Column -->
+                    <th class="py-3 px-4 w-16 text-right whitespace-nowrap font-bold text-gray-700">
+                        <span class="inline-flex items-center justify-end gap-1">
+                            <app-icon [size]="13" class="text-indigo-500" name="sparkles"/>
+                            Pts
+                        </span>
+                    </th>
+
+                    <!-- Status Column -->
+                    <th class="py-3 px-4 text-center whitespace-nowrap">Status</th>
+
+                    <!-- Actions Column -->
+                    <th [class.w-14]="!showEditAction && !showDeleteAction"
+                        class="py-3 px-4 text-right whitespace-nowrap">
+                        Actions
+                    </th>
+                </tr>
+                </thead>
+
+                <tbody class="divide-y divide-slate-100 text-xs text-gray-700">
+                <tr
+                        *ngFor="let item of paginatedActivities()"
+                        class="odd:bg-white even:bg-slate-50/60 hover:bg-blue-50/60 transition-colors duration-150 group border-b border-slate-100"
+                >
+                    <!-- Date -->
+                    <td class="py-3.5 px-4 w-28 whitespace-nowrap text-gray-500">
+                        {{ item.date || item.createdDate }}
+                    </td>
+
+                    <!-- Developer (Optional) -->
+                    <td *ngIf="showDeveloperColumn" class="py-3.5 px-4 whitespace-nowrap font-medium text-gray-900">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-[10px] font-bold shrink-0">
+                                {{ getDisplayInitials(item) }}
+                            </span>
+                            <span [title]="getDeveloperName(item)" class="truncate max-w-[140px]">
+                                {{ getDeveloperName(item) }}
+                            </span>
+                        </div>
+                    </td>
+
+                    <!-- Type -->
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-gray-700">
+                            {{ getActivityTypeName(item) }}
+                        </span>
+                    </td>
+
+                    <!-- Squad -->
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span
+                                [class.bg-red-50]="item.squadDeleted || !item.squadId"
+                                [class.bg-slate-100]="!item.squadDeleted && item.squadId"
+                                [class.text-red-600]="item.squadDeleted || !item.squadId"
+                                [class.text-slate-600]="!item.squadDeleted && item.squadId"
+                                class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium"
+                        >
+                            {{ getSquadName(item) }}
+                        </span>
+                    </td>
+
+                    <!-- Scope -->
+                    <td [title]="item.scope" class="py-3.5 px-4 text-gray-600 truncate max-w-[220px]">
+                        {{ item.scope }}
+                    </td>
+
+                    <!-- User Story -->
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <a
+                                *ngIf="item.userStoryUrl"
+                                [href]="item.userStoryUrl"
+                                [title]="item.userStoryUrl"
+                                class="text-blue-600 hover:text-blue-700 hover:underline text-xs font-medium inline-flex items-center gap-1 truncate max-w-[120px]"
+                                rel="noopener noreferrer"
+                                target="_blank"
+                        >
+                            Open Story
+                        </a>
+                        <span *ngIf="!item.userStoryUrl" class="text-gray-400">---</span>
+                    </td>
+
+                    <!-- Hours -->
+                    <td class="py-3.5 px-4 w-14 text-right whitespace-nowrap text-gray-600 font-normal">
+                        {{ item.duration }}h
+                    </td>
+
+                    <!-- Points -->
+                    <td class="py-3.5 px-4 w-14 text-right whitespace-nowrap font-bold text-gray-900">
+                        {{ item.points }}
+                    </td>
+
+                    <!-- Status -->
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                        <span
+                                [ngClass]="{
+                                    'bg-slate-100/80 text-slate-600 border border-slate-200/60': item.status === 'DRAFT',
+                                    'bg-amber-50/80 text-amber-700 border border-amber-200/60': item.status === 'PENDING_REVIEW',
+                                    'bg-emerald-50/80 text-emerald-700 font-semibold border border-emerald-200/60': item.status === 'APPROVED',
+                                    'bg-rose-50/80 text-rose-700 border border-rose-200/60': item.status === 'REJECTED',
+                                    'bg-indigo-50/80 text-indigo-700 font-semibold border border-indigo-200/60': item.status === 'MODIFIED_APPROVED',
+                                    'bg-blue-50/80 text-blue-700 font-medium border border-blue-200/60': item.status && !['DRAFT','PENDING_REVIEW','APPROVED','REJECTED','MODIFIED_APPROVED'].includes(item.status)
+                                }"
+                                class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-medium"
+                        >
+                            {{ formatStatus(item.status) }}
+                        </span>
+                    </td>
+
+                    <!-- Actions -->
+                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div class="flex items-center justify-end gap-1">
+                            <!-- View Details -->
+                            <a
+                                    [routerLink]="['/activity-details', item.id]"
+                                    class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                                    title="View Details"
+                            >
+                                <app-icon [size]="15" name="eye"/>
+                            </a>
+
+                            <!-- Edit Pencil (Optional) -->
+                            <a
+                                    *ngIf="showEditAction && canModify(item.status)"
+                                    [routerLink]="['/edit-activity', item.id]"
+                                    class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                                    title="Edit Activity"
+                            >
+                                <app-icon [size]="15" name="pencil"/>
+                            </a>
+
+                            <!-- Delete Trash (Optional) -->
+                            <button
+                                    (click)="onDelete(item)"
+                                    *ngIf="showDeleteAction && canDelete(item.status)"
+                                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer bg-transparent border-none"
+                                    title="Delete Activity"
+                                    type="button"
+                            >
+                                <app-icon [size]="15" name="trash"/>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Footer -->
+        <div
+                class="px-4 py-3.5 border-t border-gray-100 bg-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-gray-500"
+        >
+            <div>
+                Showing
+                <span class="font-medium text-gray-700">
+                    {{ filteredActivities().length > 0 ? (currentPage() - 1) * pageSize() + 1 : 0 }}
+                </span>
+                to
+                <span class="font-medium text-gray-700">
+                    {{ getEndIndex() }}
+                </span>
+                of
+                <span class="font-medium text-gray-700">
+                    {{ filteredActivities().length }}
+                </span>
+                activities
+            </div>
+
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 text-xs text-gray-500">
+                    <span>Rows per page:</span>
+
+                    <select
+                            (ngModelChange)="changePageSize($event)"
+                            [ngModel]="pageSize()"
+                            class="px-2 py-1.5 bg-white border border-gray-200 rounded-md text-xs text-gray-600 outline-none cursor-pointer"
+                    >
+                        <option *ngFor="let opt of pageSizeOptions" [value]="opt">
+                            {{ opt }}
+                        </option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-1">
+                    <button
+                            (click)="previousPage()"
+                            [disabled]="currentPage() === 1"
+                            class="w-7 h-7 flex items-center justify-center rounded-md border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            type="button"
+                    >
+                        ‹
+                    </button>
+
+                    <button
+                            (click)="goToPage(page)"
+                            *ngFor="let page of pageNumbers()"
+                            [class.bg-blue-600]="currentPage() === page"
+                            [class.hover:bg-gray-50]="currentPage() !== page"
+                            [class.text-gray-600]="currentPage() !== page"
+                            [class.text-white]="currentPage() === page"
+                            class="w-7 h-7 flex items-center justify-center rounded-md text-xs font-medium cursor-pointer transition-colors"
+                            type="button"
+                    >
+                        {{ page }}
+                    </button>
+
+                    <button
+                            (click)="nextPage()"
+                            [disabled]="currentPage() === totalPages()"
+                            class="w-7 h-7 flex items-center justify-center rounded-md border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            type="button"
+                    >
+                        ›
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

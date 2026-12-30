@@ -1,0 +1,4 @@
+target
+.mvn
+.jwt-secret
+*.iml

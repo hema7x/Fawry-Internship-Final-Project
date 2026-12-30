@@ -1,0 +1,229 @@
+@if (open) {
+    <div
+            (click)="closed.emit()"
+            aria-hidden="true"
+            class="fixed inset-0 z-40 bg-slate-900/50 anim-fade lg:hidden"
+    ></div>
+}
+
+<aside
+        (mouseenter)="hoverChanged.emit(true)"
+        (mouseleave)="hoverChanged.emit(false)"
+        [class.-translate-x-full]="!open"
+        [class.translate-x-0]="open"
+        aria-label="Main navigation"
+        class="fixed top-0 left-0 z-50 h-screen w-64 shrink-0 bg-slate-900 text-slate-300 flex flex-col
+    transition-transform duration-300 ease-in-out border-r border-slate-800 shadow-2xl"
+>
+
+    <div class="h-16 flex items-center px-4 border-b border-slate-800 shrink-0 transition-all duration-200">
+        <!-- A. WHEN PINNED: Full Brand Title filling the header naturally (No 3-bars button) -->
+        @if (pinned) {
+            <div class="flex items-center gap-3 min-w-0 flex-1 animate-fade-in">
+                <div class="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center text-white font-bold shrink-0">
+                    <app-icon [size]="16" name="grid"/>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-bold text-white text-sm leading-none">Activity Portal</h1>
+                    <span class="text-[10px] text-slate-400">ACME Corp</span>
+                </div>
+            </div>
+        }
+        <!-- B. WHEN PEEKING (Hover overlay): Only the 3-bars button & compact icon (no title text to avoid overcrowding) -->
+        @else {
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+                <button
+                        (click)="pinToggled.emit()"
+                        aria-label="Pin sidebar"
+                        class="flex items-center justify-center p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                        title="Pin sidebar (Click)"
+                        type="button"
+                >
+                    <app-icon [size]="20" name="menu"/>
+                </button>
+
+                <div class="w-8 h-8 rounded-lg bg-primary-600 flex items-center justify-center text-white font-bold shrink-0 opacity-80">
+                    <app-icon [size]="16" name="grid"/>
+                </div>
+            </div>
+        }
+
+        <!-- Close button on mobile -->
+        <button
+                (click)="closed.emit()"
+                aria-label="Close navigation"
+                class="ml-auto lg:hidden text-slate-400 hover:text-white transition-colors"
+                type="button"
+        >
+            <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round"
+                 stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="18"
+                 xmlns="http://www.w3.org/2000/svg">
+                <path d="M18 6 6 18"/>
+                <path d="m6 6 12 12"/>
+            </svg>
+        </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto py-3 pb-6">
+        @for (section of sections; track $index) {
+            @if (section.title) {
+                <p class="nav-section-title">{{ section.title }}</p>
+            }
+            @for (item of section.items; track item.route) {
+                <a
+                        (click)="onNavClick()"
+                        [routerLink]="item.route"
+                        class="nav-item"
+                        routerLinkActive="nav-item-active"
+                >
+
+                    @switch (item.icon) {
+                        @case ('layout-grid') {
+                            <svg aria-hidden="true" class="shrink-0" fill="none" height="17"
+                                 stroke="currentColor"
+                                 stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
+                                 width="17" xmlns="http://www.w3.org/2000/svg">
+                                <rect height="7" rx="1" width="7" x="3" y="3"/>
+                                <rect height="7" rx="1" width="7" x="14" y="3"/>
+                                <rect height="7" rx="1" width="7" x="14" y="14"/>
+                                <rect height="7" rx="1" width="7" x="3" y="14"/>
+                            </svg>
+                        }
+                        @case ('plus-circle') {
+                            <svg aria-hidden="true" class="shrink-0" fill="none" height="17"
+                                 stroke="currentColor"
+                                 stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
+                                 width="17" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M8 12h8"/>
+                                <path d="M12 8v8"/>
+                            </svg>
+                        }
+                        @case ('file-text') {
+                            <svg aria-hidden="true" class="shrink-0" fill="none" height="17"
+                                 stroke="currentColor"
+                                 stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
+                                 width="17" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>
+                                <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+                                <path d="M10 9H8"/>
+                                <path d="M16 13H8"/>
+                                <path d="M16 17H8"/>
+                            </svg>
+                        }
+                        @case ('bar-chart') {
+                            <svg aria-hidden="true" class="shrink-0" fill="none" height="17"
+                                 stroke="currentColor"
+                                 stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
+                                 width="17" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M3 3v18h18"/>
+                                <path d="M18 17V9"/>
+                                <path d="M13 17V5"/>
+                                <path d="M8 17v-3"/>
+                            </svg>
+                        }
+                        @case ('clipboard-check') {
+                            <svg aria-hidden="true" class="shrink-0" fill="none" height="17"
+                                 stroke="currentColor"
+                                 stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
+                                 width="17" xmlns="http://www.w3.org/2000/svg">
+                                <rect height="4" rx="1" ry="1" width="8" x="8" y="2"/>
+                                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                                <path d="m9 14 2 2 4-4"/>
+                            </svg>
+                        }
+                        @case ('layers') {
+                            <svg aria-hidden="true" class="shrink-0" fill="none" height="17"
+                                 stroke="currentColor"
+                                 stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
+                                 width="17" xmlns="http://www.w3.org/2000/svg">
+                                <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/>
+                                <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/>
+                                <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>
+                            </svg>
+                        }
+                        @case ('users') {
+                            <svg aria-hidden="true" class="shrink-0" fill="none" height="17"
+                                 stroke="currentColor"
+                                 stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
+                                 width="17" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                        }
+                        @case ('briefcase') {
+                            <svg aria-hidden="true" class="shrink-0" fill="none" height="17"
+                                 stroke="currentColor"
+                                 stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
+                                 width="17" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                                <rect height="14" rx="2" width="20" x="2" y="6"/>
+                            </svg>
+                        }
+                        @case ('activity') {
+                            <svg aria-hidden="true" class="shrink-0" fill="none" height="17"
+                                 stroke="currentColor"
+                                 stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
+                                 width="17" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>
+                            </svg>
+                        }
+                        @case ('tag') {
+                            <svg aria-hidden="true" class="shrink-0" fill="none" height="17"
+                                 stroke="currentColor"
+                                 stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
+                                 width="17" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/>
+                                <circle cx="7.5" cy="7.5" fill="currentColor" r=".5"/>
+                            </svg>
+                        }
+                        @default {
+                            <svg aria-hidden="true" class="shrink-0" fill="none" height="17"
+                                 stroke="currentColor"
+                                 stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
+                                 width="17" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                                <path d="M12 17h.01"/>
+                            </svg>
+                        }
+                    }
+                    <span>{{ item.label }}</span>
+                    <svg aria-hidden="true" class="nav-item-chevron shrink-0" fill="none" height="13"
+                         stroke="currentColor"
+                         stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"
+                         width="13" xmlns="http://www.w3.org/2000/svg">
+                        <path d="m9 18 6-6-6-6"/>
+                    </svg>
+                </a>
+            }
+        }
+    </nav>
+
+    <div class="p-3 border-t border-white/5 shrink-0">
+        <div class="flex items-center gap-3 px-2 py-2">
+            <app-avatar [name]="auth.currentUser()?.name" size="md"/>
+            <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold truncate">{{ auth.currentUser()?.name }}</p>
+                <p class="text-[11px] text-slate-400 truncate">{{ roleLabel }}</p>
+            </div>
+            <button
+                    (click)="logout()"
+                    aria-label="Log out"
+                    class="text-slate-400 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-white/10"
+                    title="Log out"
+                    type="button"
+            >
+                <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" stroke-linecap="round"
+                     stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="16"
+                     xmlns="http://www.w3.org/2000/svg">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" x2="9" y1="12" y2="12"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+</aside>

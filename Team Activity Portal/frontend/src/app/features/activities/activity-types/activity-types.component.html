@@ -1,0 +1,211 @@
+<div class="activity-types-page">
+
+    <div class="page-header">
+        <div>
+            <h1>Activity Types & Weights</h1>
+            <p class="subtitle">{{ types().length }} types configured</p>
+        </div>
+        <button (click)="openAdd()" class="btn-add inline-flex items-center gap-1.5">
+            <app-icon [size]="15" name="plus"/>
+            Add Type
+        </button>
+    </div>
+
+    <div class="info-banner">
+        <span class="info-icon flex items-center justify-center">
+            <app-icon [size]="15" class="text-blue-600" name="tag"/>
+        </span>
+        Points are calculated as <strong>Activity Type Weight × Duration (hours)</strong>. Higher-weight activities
+        reward more points per hour.
+    </div>
+
+    @if (loading()) {
+        <p class="status-text">Loading...</p>
+    } @else if (loadError()) {
+        <p class="status-text error-text">{{ loadError() }}</p>
+    } @else {
+        <table class="types-table">
+            <thead>
+            <tr>
+                <th>Activity Type</th>
+                <th>Category</th>
+                <th>Weight</th>
+                <th>Usage</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+                @for (type of types(); track type.id) {
+                    <tr>
+                        <td class="type-name">{{ type.name }}</td>
+                        <td>
+              <span [class]="'cat-' + type.category" class="category-badge">
+                {{ categoryLabel(type.category) }}
+              </span>
+                        </td>
+                        <td>
+                            <div class="weight-cell">
+                                <div class="weight-bar-track">
+                                    <div [style.width.%]="weightBarPercent(type.weight)" class="weight-bar-fill"></div>
+                                </div>
+                                <span class="weight-value">×{{ type.weight }}</span>
+                            </div>
+                        </td>
+                        <td class="usage-cell">
+                            <span class="inline-flex items-center gap-1.5">
+                                <app-icon [size]="14" class="text-slate-400" name="activity"/>
+                                {{ type.usageCount ?? 0 }} activities
+                            </span>
+                        </td>
+                        <td class="whitespace-nowrap">
+                            <div class="flex items-center gap-1">
+                                <button
+                                        (click)="openEdit(type)"
+                                        class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                                        title="Edit"
+                                        type="button"
+                                >
+                                    <app-icon [size]="15" name="pencil"/>
+                                </button>
+                                <button
+                                        (click)="openDeleteConfirm(type)"
+                                        class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                        title="Delete"
+                                        type="button"
+                                >
+                                    <app-icon [size]="15" name="trash"/>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+</div>
+
+@if (showFormModal()) {
+    <div (click)="closeFormModal()"
+         class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+        <div (click)="$event.stopPropagation()"
+             class="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-lg overflow-hidden">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                <h2 class="text-lg font-bold text-slate-900">{{ editingTypeId() !== null ? 'Edit Activity Type' : 'Add Activity Type' }}</h2>
+                <button (click)="closeFormModal()"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        type="button">✕
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
+                           for="type-name">Name <span
+                            class="text-rose-500">*</span></label>
+                    <input
+                            (ngModelChange)="formName.set($event)"
+                            [ngModel]="formName()"
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                            id="type-name"
+                            placeholder="e.g., Feature Development"
+                            type="text"
+                    />
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
+                           for="type-weight">Weight
+                        (multiplier) <span class="text-rose-500">*</span></label>
+                    <input
+                            (ngModelChange)="formWeight.set($event)"
+                            [ngModel]="formWeight()"
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                            id="type-weight"
+                            min="0"
+                            placeholder="e.g., 3"
+                            step="0.5"
+                            type="number"
+                    />
+                    @if (editingTypeId() !== null) {
+                        <p class="text-xs text-slate-500 mt-1">Points = ×{{ formWeight() }} × hours logged</p>
+                    }
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
+                           for="type-category">Category</label>
+                    <select (ngModelChange)="formCategory.set($event)"
+                            [ngModel]="formCategory()"
+                            class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                            id="type-category">
+                        <option value="ENGINEERING">Engineering</option>
+                        <option value="QUALITY">Quality</option>
+                        <option value="ARCHITECTURE">Architecture</option>
+                        <option value="DEVOPS">DevOps</option>
+                        <option value="LEADERSHIP">Leadership</option>
+                    </select>
+                </div>
+
+                @if (formError()) {
+                    <p class="text-xs text-rose-600 mt-2">{{ formError() }}</p>
+                }
+            </div>
+
+            <div class="flex items-center justify-end gap-3 px-6 py-4 bg-slate-50 border-t border-slate-100">
+                <button (click)="closeFormModal()"
+                        [disabled]="saving()"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                        type="button">Cancel
+                </button>
+                <button (click)="submitForm()"
+                        [disabled]="saving()"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer"
+                        type="button">
+                    {{ saving() ? 'Saving...' : (editingTypeId() !== null ? 'Save Changes' : 'Add Type') }}
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (deleteTarget(); as type) {
+    <div (click)="closeDeleteConfirm()"
+         class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-opacity">
+        <div (click)="$event.stopPropagation()"
+             class="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-md overflow-hidden">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                <h2 class="text-lg font-bold text-slate-900">Remove Activity Type</h2>
+                <button (click)="closeDeleteConfirm()"
+                        class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        type="button">✕
+                </button>
+            </div>
+
+            <div class="p-6">
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    Remove <strong class="text-slate-900">{{ type.name }}</strong>? This won't affect existing
+                    activities.
+                </p>
+
+                @if (deleteError()) {
+                    <p class="text-xs text-rose-600 mt-3">{{ deleteError() }}</p>
+                }
+            </div>
+
+            <div class="flex items-center justify-end gap-3 px-6 py-4 bg-slate-50 border-t border-slate-100">
+                <button (click)="closeDeleteConfirm()"
+                        [disabled]="deleting()"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                        type="button">Cancel
+                </button>
+                <button (click)="confirmDelete()"
+                        [disabled]="deleting()"
+                        class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer"
+                        type="button">
+                    {{ deleting() ? 'Removing...' : 'Remove' }}
+                </button>
+            </div>
+        </div>
+    </div>
+}

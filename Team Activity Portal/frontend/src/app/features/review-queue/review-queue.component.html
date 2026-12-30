@@ -1,0 +1,428 @@
+<div class="flex flex-col lg:flex-row gap-6 min-h-[calc(100vh-140px)] items-stretch">
+
+    <!-- Left Column: Pending Activity Cards List -->
+    <div class="w-full lg:w-[440px] xl:w-[480px] shrink-0 card flex flex-col p-5 shadow-xs">
+
+        <!-- List Header -->
+        <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2.5">
+                <h2 class="text-base font-bold text-slate-900 tracking-tight">Pending Review</h2>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50/80 text-amber-700 border border-amber-200/60">
+                    {{ filteredActivities().length }}
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button
+                        (click)="toggleDateSort()"
+                        [title]="dateSortDir() === 'desc' ? 'Sort by date (Oldest first)' : 'Sort by date (Newest first)'"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+                        type="button">
+                    <app-icon [name]="dateSortDir() === 'desc' ? 'arrow-down' : 'arrow-up'" [size]="12"
+                              class="text-slate-500"/>
+                    <span>{{ dateSortDir() === 'desc' ? 'Newest' : 'Oldest' }}</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Search Box -->
+        <div class="relative mb-3">
+            <app-icon [size]="15" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                      name="search"/>
+            <input
+                    (ngModelChange)="onSearchChange($event)"
+                    [ngModel]="searchTerm()"
+                    class="w-full pl-10 pr-4 py-2 glass-input rounded-xl text-sm placeholder:text-slate-400 focus:outline-none transition-all"
+                    placeholder="Search by developer, scope, or description..."
+                    type="text"
+            />
+        </div>
+
+        <!-- Filters Row (Grid layout preventing text clipping) -->
+        <div class="grid grid-cols-3 gap-2 mb-4">
+            <select
+                    (ngModelChange)="onSquadChange($event)"
+                    [ngModel]="selectedSquadId()"
+                    class="w-full py-2 px-2.5 text-xs font-medium glass-input rounded-lg cursor-pointer transition-colors text-slate-700 truncate outline-none"
+                    title="Filter by Squad">
+                <option value="all">All Squads</option>
+                @for (squad of squads(); track squad.id) {
+                    <option [value]="squad.id">{{ squad.name }}</option>
+                }
+            </select>
+
+            <select
+                    (ngModelChange)="onTypeChange($event)"
+                    [ngModel]="selectedType()"
+                    class="w-full py-2 px-2.5 text-xs font-medium glass-input rounded-lg cursor-pointer transition-colors text-slate-700 truncate outline-none"
+                    title="Filter by Activity Type">
+                <option value="all">All Types</option>
+                @for (type of activityTypes(); track type.id) {
+                    <option [value]="type.id">{{ type.name }}</option>
+                }
+            </select>
+
+            <select
+                    (ngModelChange)="onDeveloperChange($event)"
+                    [ngModel]="selectedDeveloper()"
+                    class="w-full py-2 px-2.5 text-xs font-medium glass-input rounded-lg cursor-pointer transition-colors text-slate-700 truncate outline-none"
+                    title="Filter by Team Member">
+                <option value="all">All Members</option>
+                @for (dev of developers(); track dev.id) {
+                    <option [value]="dev.id">{{ getDeveloperLabel(dev) }}</option>
+                }
+            </select>
+        </div>
+
+        <!-- Activity Cards List or Loading / Empty States -->
+        @if (loading()) {
+            <div class="flex-1 py-16 flex flex-col items-center justify-center text-slate-400">
+                <div class="w-7 h-7 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mb-3"></div>
+                <p class="text-sm font-medium text-slate-500">Loading pending reviews...</p>
+            </div>
+        } @else if (loadError()) {
+            <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+                <app-icon [size]="16" class="text-rose-600 shrink-0" name="alert-circle"/>
+                <span>{{ loadError() }}</span>
+            </div>
+        } @else if (filteredActivities().length === 0) {
+            <div class="flex-1 py-14 px-4 text-center rounded-xl bg-slate-50/60 border border-dashed border-slate-200 flex flex-col items-center justify-center">
+                <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3 shadow-inner">
+                    <app-icon [size]="24" name="clipboard-check"/>
+                </div>
+                <h4 class="text-sm font-semibold text-slate-700">No activities pending review</h4>
+                <p class="text-xs text-slate-400 mt-1 max-w-xs">All activities have been processed or none match the
+                    active filter criteria.</p>
+            </div>
+        } @else {
+            <div class="flex-1 flex flex-col gap-2.5 overflow-y-auto pr-1">
+                @for (activity of paginatedActivities(); track activity.id) {
+                    <div
+                            (click)="selectActivity(activity.id)"
+                            [ngClass]="selectedActivityId() === activity.id
+                            ? 'border-indigo-500 bg-indigo-50/40 ring-1 ring-indigo-500/20 shadow-xs' 
+                            : 'border-slate-200/80 bg-white hover:border-slate-300 hover:shadow-xs hover:bg-slate-50/50'"
+                            class="p-4 rounded-xl border transition-all duration-150 cursor-pointer">
+
+                        <!-- Top row: Developer Name & Points Pill -->
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-sm font-bold text-slate-900 truncate">
+                                {{ activity.developerName }}
+                            </span>
+                            <span class="inline-flex items-center gap-1 bg-indigo-50/80 text-indigo-700 border border-indigo-200/60 text-xs font-semibold px-2.5 py-0.5 rounded-full shrink-0">
+                                <app-icon [size]="12" class="text-indigo-600" name="award"/>
+                                <span>{{ activity.points }} pts</span>
+                            </span>
+                        </div>
+
+                        <!-- Scope & Type -->
+                        <p class="text-xs text-slate-600 font-medium line-clamp-2 mb-3 leading-relaxed">
+                            <span class="font-semibold text-slate-800">{{ activity.activityTypeName }}</span>
+                            · {{ activity.scope }}
+                        </p>
+
+                        <!-- Footer: Squad & Date tags -->
+                        <div class="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+                            <span class="inline-flex items-center gap-1 bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium truncate max-w-[200px]">
+                                <app-icon [size]="11" class="text-slate-400" name="users"/>
+                                {{ activity.squadName }}
+                            </span>
+                            <span class="inline-flex items-center gap-1 text-slate-400 font-medium shrink-0">
+                                <app-icon [size]="11" class="text-slate-400" name="calendar"/>
+                                {{ activity.date }}
+                            </span>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Pagination Footer -->
+            <div class="pt-3.5 mt-3 border-t border-slate-100 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between text-xs text-slate-500">
+                    <span>Showing <strong class="text-slate-700 font-semibold">{{ pageStart() }}</strong> - <strong
+                            class="text-slate-700 font-semibold">{{ pageEnd() }}</strong> of <strong
+                            class="text-slate-700 font-semibold">{{ filteredActivities().length }}</strong></span>
+
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] text-slate-400">Per page:</span>
+                        <select
+                                (ngModelChange)="changePageSize($event)"
+                                [ngModel]="pageSize()"
+                                class="text-xs py-1 px-2 border border-slate-200 rounded-md bg-white text-slate-700 outline-none cursor-pointer">
+                            @for (size of pageSizeOptions; track size) {
+                                <option [ngValue]="size">{{ size }}</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-center gap-1">
+                    <button
+                            (click)="previousPage()"
+                            [disabled]="currentPage() === 1"
+                            class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            title="Previous page"
+                            type="button">
+                        ‹
+                    </button>
+
+                    @for (page of pageNumbers(); track page) {
+                        <button
+                                (click)="goToPage(page)"
+                                [ngClass]="currentPage() === page
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                                : 'border-slate-200 text-slate-700 hover:bg-slate-100 bg-white'"
+                                class="w-8 h-8 rounded-lg border text-xs font-semibold transition-colors"
+                                type="button">
+                            {{ page }}
+                        </button>
+                    }
+
+                    <button
+                            (click)="nextPage()"
+                            [disabled]="currentPage() === totalPages()"
+                            class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            title="Next page"
+                            type="button">
+                        ›
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Right Column: Activity Details Pane -->
+    <div class="flex-1 min-w-0 card flex flex-col p-6 shadow-xs">
+        @if (!selectedActivity()) {
+            <div class="h-full min-h-[460px] flex flex-col items-center justify-center text-center p-8">
+                <div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-4 shadow-inner">
+                    <app-icon [size]="32" name="clipboard-check"/>
+                </div>
+                <h3 class="text-base font-bold text-slate-800">Select an activity to review</h3>
+                <p class="text-sm text-slate-500 max-w-sm mt-1.5 leading-relaxed">
+                    Choose an activity from the pending list on the left to inspect full developer notes, review points,
+                    and submit your decision.
+                </p>
+            </div>
+        } @else {
+            @let activity = selectedActivity()!;
+
+            <!-- Segmented Metric Controls -->
+            <div class="bg-slate-100/80 p-1.5 rounded-2xl grid grid-cols-3 gap-2 mb-6 text-center">
+                <div class="bg-white rounded-xl py-3 px-2 shadow-xs border border-slate-200">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Calculated Points</span>
+                    <span class="text-base font-bold text-indigo-600 flex items-center justify-center gap-1.5">
+                        <app-icon [size]="16" class="text-indigo-600" name="award"/>
+                        <span>{{ activity.points }} pts</span>
+                    </span>
+                </div>
+
+                <div class="bg-white rounded-xl py-3 px-2 shadow-xs border border-slate-200">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Logged Duration</span>
+                    <span class="text-base font-bold text-slate-800 flex items-center justify-center gap-1.5">
+                        <app-icon [size]="15" class="text-slate-400" name="clock"/>
+                        <span>{{ activity.duration }}h</span>
+                    </span>
+                </div>
+
+                <div class="bg-white rounded-xl py-3 px-2 shadow-xs border border-slate-200 truncate">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Activity Type</span>
+                    <span [title]="activity.activityTypeName" class="text-base font-bold text-slate-800 truncate block">
+                        {{ activity.activityTypeName }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- 2-Column Metadata Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50/70 border border-slate-100 mb-5">
+                <div>
+                    <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">Date Logged</span>
+                    <span class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                        <app-icon [size]="14" class="text-slate-400" name="calendar"/>
+                        {{ activity.date }}
+                    </span>
+                </div>
+
+                <div>
+                    <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">Squad</span>
+                    <span class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                        <app-icon [size]="14" class="text-slate-400" name="users"/>
+                        {{ activity.squadName }}
+                    </span>
+                </div>
+
+                <div>
+                    <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">Developer</span>
+                    <span class="text-sm font-semibold text-slate-800">
+                        {{ activity.developerName }}
+                    </span>
+                </div>
+
+                <div>
+                    <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1">User Story</span>
+                    @if (activity.userStoryUrl) {
+                        <a
+                                [href]="activity.userStoryUrl"
+                                class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800 underline underline-offset-2 transition-colors"
+                                rel="noopener noreferrer"
+                                target="_blank">
+                            <span>Open Story</span>
+                            <app-icon [size]="12" class="text-indigo-500" name="send"/>
+                        </a>
+                    } @else {
+                        <span class="text-sm text-slate-400 font-normal">No link provided</span>
+                    }
+                </div>
+            </div>
+
+            <!-- Scope / Work Item -->
+            <div class="mb-5">
+                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5">Scope / Feature</span>
+                <div class="p-3.5 rounded-xl bg-white border border-slate-200/80 text-sm font-semibold text-slate-900 leading-snug">
+                    {{ activity.scope }}
+                </div>
+            </div>
+
+            <!-- Description Box -->
+            <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/70 mb-5">
+                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+                    <app-icon [size]="13" class="text-slate-400" name="file-text"/>
+                    <span>Description</span>
+                </div>
+                <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                    {{ activity.description || 'No description provided.' }}
+                </p>
+            </div>
+
+
+            <!-- Action Error Banner -->
+            @if (actionError()) {
+                <div class="p-3.5 mb-5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+                    <app-icon [size]="16" class="text-rose-600 shrink-0" name="alert-circle"/>
+                    <span>{{ actionError() }}</span>
+                </div>
+            }
+
+            <!-- Action Buttons Hierarchy -->
+            <div class="flex flex-row items-center gap-3 pt-2">
+                <!-- Approve Button -->
+                <button
+                        (click)="approve()"
+                        [disabled]="submitting()"
+                        class="flex-1 h-11 inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-5 py-2.5 rounded-lg shadow-sm hover:shadow active:scale-[0.99] transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        type="button">
+                    <app-icon [size]="16" name="check"/>
+                    <span>Approve</span>
+                </button>
+
+                <!-- Modify Button -->
+                <button
+                        (click)="modifyAndApprove()"
+                        [disabled]="submitting()"
+                        class="flex-1 h-11 inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium px-5 py-2.5 rounded-lg shadow-sm hover:shadow-xs active:scale-[0.99] transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        type="button">
+                    <app-icon [size]="15" class="text-slate-500" name="pencil"/>
+                    <span>Modify</span>
+                </button>
+
+                <!-- Reject Button (Opens Modal) -->
+                <button
+                        (click)="reject()"
+                        [disabled]="submitting()"
+                        class="flex-1 h-11 inline-flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-medium px-5 py-2.5 rounded-lg shadow-sm hover:shadow active:scale-[0.99] transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        type="button">
+                    <app-icon [size]="16" class="text-white" name="x"/>
+                    <span>Reject</span>
+                </button>
+            </div>
+        }
+    </div>
+
+    <!-- Rejection Reason Modal Dialog -->
+    @if (showRejectModal()) {
+        <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-all animate-in fade-in duration-150">
+            <div (click)="$event.stopPropagation()"
+                 class="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-lg overflow-hidden">
+                <!-- Modal Header -->
+                <div class="p-5 pb-4 border-b border-slate-100 flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 shrink-0">
+                        <app-icon [size]="20" name="alert-circle"/>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-base font-bold text-slate-900">Reject Activity</h3>
+                        <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                            Please provide a reason or constructive feedback explaining why this activity is being
+                            rejected. The developer will see this comment.
+                        </p>
+                    </div>
+                    <button
+                            (click)="closeRejectModal()"
+                            class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                            type="button">
+                        <app-icon [size]="16" name="x"/>
+                    </button>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="p-5 space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5" for="rejection-reason">
+                            Rejection Reason <span class="text-rose-500">*</span>
+                        </label>
+                        <textarea
+                                (ngModelChange)="rejectionReason.set($event)"
+                                [ngModel]="rejectionReason()"
+                                autofocus
+                                class="w-full rounded-xl border border-slate-200 p-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 resize-none transition-all"
+                                id="rejection-reason"
+                                placeholder="e.g. Scope details missing, or hours exceed estimate..."
+                                rows="4">
+                        </textarea>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-400">
+                            {{ rejectionReason().trim().length }} characters
+                        </span>
+                        @if (rejectionReason().trim().length === 0) {
+                            <span class="text-amber-600 font-medium">
+                                Reason is required to reject
+                            </span>
+                        }
+                    </div>
+
+                    @if (actionError()) {
+                        <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+                            <app-icon [size]="14" class="text-rose-600 shrink-0" name="alert-circle"/>
+                            <span>{{ actionError() }}</span>
+                        </div>
+                    }
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="px-5 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                    <button
+                            (click)="closeRejectModal()"
+                            [disabled]="submitting()"
+                            class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer"
+                            type="button">
+                        Cancel
+                    </button>
+                    <button
+                            (click)="confirmRejection()"
+                            [disabled]="rejectionReason().trim().length === 0 || submitting()"
+                            class="inline-flex items-center gap-2 px-5 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-sm active:scale-[0.99] transition-all cursor-pointer"
+                            type="button">
+                        @if (submitting()) {
+                            <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                            <span>Rejecting...</span>
+                        } @else {
+                            <app-icon [size]="14" class="text-white" name="x"/>
+                            <span>Confirm Rejection</span>
+                        }
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>

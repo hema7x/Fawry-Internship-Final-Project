@@ -1,0 +1,12 @@
+<div
+        [ngClass]="size === 'lg' ? 'py-16' : size === 'sm' ? 'py-8' : 'py-12'"
+        class="flex flex-col items-center justify-center text-center px-6"
+>
+    <div class="flex items-center justify-center w-14 h-14 rounded-full bg-slate-100 text-slate-400 mb-4">
+        <app-icon [name]="icon" [size]="26" [strokeWidth]="1.6"/>
+    </div>
+    <h3 class="text-sm font-semibold text-slate-700">{{ title }}</h3>
+    @if (message) {
+        <p class="mt-1 text-sm text-slate-400 max-w-xs leading-relaxed">{{ message }}</p>
+    }
+</div>

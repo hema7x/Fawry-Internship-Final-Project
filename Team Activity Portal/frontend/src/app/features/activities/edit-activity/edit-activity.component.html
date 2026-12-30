@@ -1,0 +1,195 @@
+<div class="max-w-3xl mx-auto my-8 text-slate-800">
+    <a [routerLink]="isLeaderReviewing ? '/review-queue' : '/my-activities'"
+       class="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-blue-600 mb-6 transition-colors cursor-pointer">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 19l-7-7m0 0l7-7m-7 7h18" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        </svg>
+        Back to {{ isLeaderReviewing ? 'Review Queue' : 'My Activities' }}
+    </a>
+
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-8 transition-all">
+
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-900">Edit Activity</h2>
+                    <p class="text-sm text-gray-500 mt-1">Update the activity details below.</p>
+                </div>
+                @if (activity()?.developerName) {
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-xs font-medium text-blue-800">
+                        <span class="text-blue-500">Member:</span>
+                        <span class="font-semibold">{{ activity()?.developerName }}</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div *ngIf="successMessage"
+             class="mb-6 p-3 bg-green-50 text-green-600 text-sm rounded-lg border border-green-100 transition-all">
+            {{ successMessage }}
+        </div>
+
+        <div *ngIf="errorMessage()"
+             class="mb-6 p-3 bg-red-50 text-red-600 text-sm rounded-lg border border-red-100 transition-all">
+            {{ errorMessage() }}
+        </div>
+
+        <div *ngIf="isLoading()" class="py-12 text-center text-gray-400">
+            Loading data...
+        </div>
+
+        <form (ngSubmit)="onSubmitForReview()" *ngIf="!isLoading()">
+
+            <div class="grid grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-2">Date *</label>
+                    <input (ngModelChange)="onDateChange($event)" [max]="maxDate" [ngModel]="date()"
+                           class="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                           name="date"
+                           type="date">
+                    <p *ngIf="dateError()" class="text-xs text-red-600 mt-1.5">{{ dateError() }}</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-2">Activity Type *</label>
+                    <select (change)="onTypeChange($event)" [ngModel]="activityTypeId()"
+                            class="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                            name="activityTypeId">
+                        <option *ngFor="let type of activityTypes()" [value]="type.id">
+                            {{ type.name }} (x{{ type.weight }})
+                        </option>
+                    </select>
+                    <p *ngIf="activityTypeError()" class="text-xs text-red-600 mt-1.5">{{ activityTypeError() }}</p>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-xs font-semibold text-gray-600 mb-2">Squad *</label>
+                <select (ngModelChange)="onSquadChange($event)" [ngModel]="squad()"
+                        class="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-gray-700"
+                        name="squad">
+                    <option *ngFor="let s of userSquads()" [value]="s.id">{{ s.name }}</option>
+                </select>
+                <p *ngIf="squadError()" class="text-xs text-red-600 mt-1.5">{{ squadError() }}</p>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-xs font-semibold text-gray-600 mb-2">Scope / Feature *</label>
+                <input (ngModelChange)="onScopeChange($event)" [ngModel]="scope()"
+                       class="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                       name="scope"
+                       type="text">
+                <p *ngIf="scopeError()" class="text-xs text-red-600 mt-1.5">{{ scopeError() }}</p>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-xs font-semibold text-gray-600 mb-2">User Story URL</label>
+                <input (ngModelChange)="userStoryUrl.set($event)" [ngModel]="userStoryUrl()"
+                       class="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                       name="userStoryUrl" placeholder="https://..."
+                       type="url">
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-xs font-semibold text-gray-600 mb-2">Description *</label>
+                <textarea (ngModelChange)="onDescriptionChange($event)" [ngModel]="description()"
+                          class="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                          name="description"
+                          rows="4"></textarea>
+                <p *ngIf="descriptionError()" class="text-xs text-red-600 mt-1.5">{{ descriptionError() }}</p>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-xs font-semibold text-gray-600 mb-2">Duration (hours) *</label>
+                <input (ngModelChange)="onDurationChange($event)" [ngModel]="duration()"
+                       class="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                       min="0.5" name="duration" step="0.5"
+                       type="number">
+                <p *ngIf="durationError()" class="text-xs text-red-600 mt-1.5">{{ durationError() }}</p>
+            </div>
+
+            <div class="mb-8 bg-blue-50/60 border border-blue-100 rounded-xl p-4 flex items-center justify-between">
+                <div class="flex flex-col">
+                    <span class="text-xs font-medium text-blue-900/70 uppercase tracking-wider">Calculation Preview</span>
+                    <span class="text-xs text-blue-600 mt-0.5">
+                        {{ duration() || 0 }} hrs &times; {{ selectedWeight() }} weight ({{ selectedTypeDescription() }}
+                        )
+                    </span>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                    <span class="text-2xl font-bold text-blue-700">{{ calculatedPoints | number:'1.1-1' }}</span>
+                    <span class="text-xs font-semibold text-blue-600 uppercase">pts</span>
+                </div>
+            </div>
+
+            @if (isLeaderReviewing) {
+                <div class="mb-6">
+                    <label class="block text-xs font-semibold text-gray-600 mb-2">Reviewer Feedback / Note
+                        (Optional)</label>
+                    <textarea (ngModelChange)="reviewerComment.set($event)" [ngModel]="reviewerComment()"
+                              class="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                              name="reviewerComment"
+                              placeholder="Add feedback for the developer (sent with notification or approval log)..."
+                              rows="2"></textarea>
+                </div>
+            }
+
+            <div class="flex items-center justify-end gap-3 pt-6 border-t border-slate-200 mt-4">
+                @if (isLeaderReviewing) {
+                    <button (click)="onNotifyDeveloper()"
+                            class="flex items-center gap-2 px-5 py-2 text-sm font-medium text-amber-700 bg-amber-50 border border-amber-200 hover:bg-amber-100 rounded-lg transition-colors cursor-pointer mr-auto"
+                            type="button">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                             xmlns="http://www.w3.org/2000/svg">
+                            <path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                                  stroke-linecap="round" stroke-linejoin="round"
+                                  stroke-width="2"/>
+                        </svg>
+                        Notify (Send back as Draft)
+                    </button>
+
+                    <a class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                       routerLink="/review-queue">
+                        Cancel
+                    </a>
+                    <button (click)="onApproveWithModifications()"
+                            class="flex items-center gap-2 px-6 py-2 text-sm font-semibold text-white bg-green-600 hover:bg-green-700 rounded-lg shadow-sm shadow-green-500/20 transition-all cursor-pointer"
+                            type="button">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                             xmlns="http://www.w3.org/2000/svg">
+                            <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+                        </svg>
+                        Approve
+                    </button>
+                } @else if (activityStatus() === 'PENDING_REVIEW') {
+                    <a class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                       routerLink="/my-activities">
+                        Cancel
+                    </a>
+                    <button (click)="onSaveDraft()"
+                            class="flex items-center gap-2 px-6 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm shadow-blue-500/20 transition-all cursor-pointer"
+                            type="submit">
+                        Save Changes
+                    </button>
+                } @else {
+                    <button (click)="onSaveDraft()"
+                            class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors shadow-sm cursor-pointer mr-auto"
+                            type="button">
+                        Save Draft
+                    </button>
+
+                    <a class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                       routerLink="/my-activities">
+                        Cancel
+                    </a>
+                    <button (click)="onSubmitForReview()"
+                            class="flex items-center gap-2 px-6 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm shadow-blue-500/20 transition-all cursor-pointer"
+                            type="submit">
+                        Submit for Review
+                    </button>
+                }
+            </div>
+
+        </form>
+    </div>
+</div>
